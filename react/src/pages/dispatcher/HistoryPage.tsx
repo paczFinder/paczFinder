@@ -17,7 +17,6 @@ import {
     getRouteHistory, getTripRouteHistory, searchedTripId, DEFAULT_HISTORY_QUERY,
     type HistoryQuery, type RouteHistory,
 } from "../../api/historyApi";
-import routeHistoryMock from "../../mocks/routeHistory.json";
 import { alertSx } from "../../styles/LoginStyle";
 import {
     actionIconSx, actionsCellSx, bodyTextSx, brandCellSx, cardSx, compactSecondaryButtonSx,
@@ -27,14 +26,11 @@ import {
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50];
 
-const MOCK_HISTORY: RouteHistory[] = routeHistoryMock;
-
 type HistoryTarget = { kind: "all" } | { kind: "trip"; tripId: number } | { kind: "invalid" };
 
 type HistoryResult = {
     rows: RouteHistory[];
     total: number;
-    mock: boolean;
 };
 
 type DialogState =
@@ -68,15 +64,6 @@ const pageOf = (list: RouteHistory[], page: number, size: number): RouteHistory[
 const ordered = (list: RouteHistory[], oldestFirst: boolean): RouteHistory[] =>
     oldestFirst ? [...list].reverse() : list;
 
-const mockResult = (
-    target: HistoryTarget, page: number, size: number, oldestFirst: boolean, removedIds: number[],
-): HistoryResult => {
-    const list = MOCK_HISTORY
-        .filter((h) => !removedIds.includes(h.id))
-        .filter((h) => target.kind !== "trip" || h.tripId === target.tripId);
-    return { rows: pageOf(ordered(list, oldestFirst), page, size), total: list.length, mock: true };
-};
-
 async function getOldestFirstPage(page: number, size: number): Promise<{ rows: RouteHistory[]; total: number }> {
     const total = (await getRouteHistory(0, 1)).totalElements;
     const to = total - 1 - page * size;
@@ -98,30 +85,20 @@ async function fetchHistory(
     page: number,
     size: number,
     oldestFirst: boolean,
-    useMock: boolean,
-    removedIds: number[],
 ): Promise<HistoryResult> {
-    if (target.kind === "invalid") return { rows: [], total: 0, mock: useMock };
-    if (useMock) return mockResult(target, page, size, oldestFirst, removedIds);
+    if (target.kind === "invalid") return { rows: [], total: 0 };
 
     if (target.kind === "all") {
-        try {
-            const result = oldestFirst
-                ? await getOldestFirstPage(page, size)
-                : await getRouteHistory(page, size).then((r) => ({ rows: r.content, total: r.totalElements }));
-            if (result.total === 0) return mockResult(target, page, size, oldestFirst, removedIds);
-            return { ...result, mock: false };
-        } catch (err) {
-            if (err instanceof ApiError && err.status === 403) throw err;
-            return mockResult(target, page, size, oldestFirst, removedIds);
-        }
+        return oldestFirst
+            ? getOldestFirstPage(page, size)
+            : getRouteHistory(page, size).then((r) => ({ rows: r.content, total: r.totalElements }));
     }
 
     try {
         const list = await getTripRouteHistory(target.tripId);
-        return { rows: pageOf(ordered(list, oldestFirst), page, size), total: list.length, mock: false };
+        return { rows: pageOf(ordered(list, oldestFirst), page, size), total: list.length };
     } catch (err) {
-        if (isNotFound(err)) return { rows: [], total: 0, mock: false };
+        if (isNotFound(err)) return { rows: [], total: 0 };
         throw err;
     }
 }
@@ -133,8 +110,6 @@ export default function HistoryPage() {
     const [reloadKey, setReloadKey] = useState(0);
 
     const [data, setData] = useState<HistoryResult | null>(null);
-    const [useMock, setUseMock] = useState(false);
-    const [removedIds, setRemovedIds] = useState<number[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -147,11 +122,10 @@ export default function HistoryPage() {
 
     useEffect(() => {
         let cancelled = false;
-        fetchHistory(targetFromKey(key), page, rowsPerPage, oldestFirst, useMock, removedIds)
+        fetchHistory(targetFromKey(key), page, rowsPerPage, oldestFirst)
             .then((result) => {
                 if (cancelled) return;
                 setData(result);
-                setUseMock(result.mock);
                 setLoadError(null);
             })
             .catch((err: unknown) => {
@@ -163,7 +137,7 @@ export default function HistoryPage() {
         return () => {
             cancelled = true;
         };
-    }, [key, page, rowsPerPage, oldestFirst, useMock, removedIds, reloadKey]);
+    }, [key, page, rowsPerPage, oldestFirst, reloadKey]);
 
     const rows = data?.rows ?? [];
 
@@ -193,15 +167,11 @@ export default function HistoryPage() {
     };
 
     const handleDelete = async (id: number): Promise<void> => {
-        if (!data?.mock) await deleteRouteHistory(id);
+        await deleteRouteHistory(id);
         setDialog(null);
         setNotice({ severity: "success", message: `History entry #${id} deleted.` });
         setLoading(true);
-        if (data?.mock) {
-            setRemovedIds((ids) => [...ids, id]);
-        } else {
-            setReloadKey((k) => k + 1);
-        }
+        setReloadKey((k) => k + 1);
         if (rows.length === 1 && page > 0) setPage(page - 1);
     };
 
@@ -361,7 +331,7 @@ export default function HistoryPage() {
             {dialog?.type === "details" && (
                 <RouteHistoryDetailsDialog
                     historyId={dialog.history.id}
-                    preloaded={data?.mock ? dialog.history : undefined}
+                    preloaded={dialog.history}
                     onClose={() => setDialog(null)}
                 />
             )}

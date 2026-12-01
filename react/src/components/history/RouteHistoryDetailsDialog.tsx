@@ -12,6 +12,7 @@ import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import LodzBoundsLimiter from "../map/LodzBoundsLimiter";
 import { getErrorMessage } from "../../api/authApi";
+import { getRoadRoute, toLatLngs } from "../../api/routingApi";
 import {
     formatCalculatedAt, formatDistance, formatDuration, getRouteHistoryById,
     type RouteHistory, type RouteHistoryStop,
@@ -32,6 +33,12 @@ type RouteHistoryDetailsDialogProps = {
 };
 
 type LocatedStop = RouteHistoryStop & { latitude: number; longitude: number };
+
+type RoadRouteResult = {
+    key: string;
+    line: [number, number][];
+    error: string | null;
+};
 
 const hasLocation = (stop: RouteHistoryStop): stop is LocatedStop =>
     stop.latitude !== null && stop.longitude !== null;
@@ -90,10 +97,37 @@ export default function RouteHistoryDetailsDialog({ historyId, preloaded, onClos
         [history],
     );
     const locatedStops = useMemo(() => stops.filter(hasLocation), [stops]);
-    const routeLine = useMemo(
-        () => locatedStops.map((s) => [s.latitude, s.longitude] as [number, number]),
+    const routeKey = useMemo(
+        () => locatedStops.map((s) => `${s.latitude},${s.longitude}`).join(";"),
         [locatedStops],
     );
+
+    // Trasa po drogach z routing-service dla punktów w kolejności odwiedzania.
+    const [roadRoute, setRoadRoute] = useState<RoadRouteResult | null>(null);
+
+    useEffect(() => {
+        if (locatedStops.length < 2) return;
+        let cancelled = false;
+        const orderedPoints = locatedStops.map((s) => ({
+            id: String(s.deliveryId),
+            lat: s.latitude,
+            lon: s.longitude,
+        }));
+        getRoadRoute(orderedPoints)
+            .then((route) => {
+                if (!cancelled) setRoadRoute({ key: routeKey, line: toLatLngs(route), error: null });
+            })
+            .catch((err: unknown) => {
+                if (!cancelled) setRoadRoute({ key: routeKey, line: [], error: getErrorMessage(err) });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [locatedStops, routeKey]);
+
+    const currentRoute = roadRoute?.key === routeKey ? roadRoute : null;
+    const routeLoading = locatedStops.length > 1 && currentRoute === null;
+    const routeLine = currentRoute?.line ?? [];
 
     const summary: [string, ReactElement, string][] = history
         ? [
@@ -180,7 +214,7 @@ export default function RouteHistoryDetailsDialog({ historyId, preloaded, onClos
                                         {routeLine.length > 1 && (
                                             <Polyline
                                                 positions={routeLine}
-                                                pathOptions={{ color: HISTORY_ROUTE_COLOR, weight: 4, opacity: 0.7, dashArray: "6 8" }}
+                                                pathOptions={{ color: HISTORY_ROUTE_COLOR, weight: 4, opacity: 0.8 }}
                                             />
                                         )}
                                         {locatedStops.map((stop) => (
@@ -199,9 +233,14 @@ export default function RouteHistoryDetailsDialog({ historyId, preloaded, onClos
                                         <FitToStops stops={locatedStops} />
                                     </MapContainer>
                                 </Box>
-                                <Typography sx={{ ...helperTextSx(), mt: 0.5 }}>
-                                    The line connects stops in visiting order; it is not the exact road geometry.
-                                </Typography>
+                                {routeLoading && (
+                                    <Typography sx={{ ...helperTextSx(), mt: 0.5 }}>Loading road route…</Typography>
+                                )}
+                                {currentRoute?.error && (
+                                    <Alert severity="warning" sx={{ mt: 1 }}>
+                                        Could not load the road route: {currentRoute.error}
+                                    </Alert>
+                                )}
                             </>
                         )}
 

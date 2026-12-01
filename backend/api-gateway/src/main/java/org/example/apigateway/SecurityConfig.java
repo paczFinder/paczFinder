@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .pathMatchers("/api/auth/profile").authenticated()
                         .pathMatchers("/vehicles/**", "/trips/**", "/deliveries/**", "/history/**", "/routing/**", "/test")
                         .hasAnyRole("ADMIN", "DISPATCHER", "COURIER")
+                        .pathMatchers("/optimization/**").hasAnyRole("ADMIN", "DISPATCHER")
                         .anyExchange().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .authenticationEntryPoint(new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED))
