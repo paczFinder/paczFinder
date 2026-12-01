@@ -1,0 +1,331 @@
+[
+  {
+    "sourceRoutePlanId": 101,
+    "tripId": 1,
+    "totalDistanceM": 8353,
+    "drivingTimeS": 752,
+    "serviceTimeS": 360,
+    "totalTimeS": 1112,
+    "calculatedAt": "2026-11-22T09:58:01Z",
+    "courierKeycloakId": "c0a1e002-5b2f-4c8e-9a10-000000000002",
+    "stops": [
+      {
+        "deliveryId": 1,
+        "stopOrder": 1,
+        "address": "Piotrkowska 104/12, 90-926 Łódź",
+        "latitude": 51.7653,
+        "longitude": 19.4572
+      },
+      {
+        "deliveryId": 2,
+        "stopOrder": 2,
+        "address": "Gabriela Narutowicza 68, 90-136 Łódź",
+        "latitude": 51.7722,
+        "longitude": 19.4738
+      },
+      {
+        "deliveryId": 11,
+        "stopOrder": 3,
+        "address": "Piotrkowska 217, 90-451 Łódź",
+        "latitude": 51.7535,
+        "longitude": 19.4595
+      },
+      {
+        "deliveryId": 12,
+        "stopOrder": 4,
+        "address": "Aleja Tadeusza Kościuszki 80/4, 90-437 Łódź",
+        "latitude": 51.759,
+        "longitude": 19.4555
+      },
+      {
+        "deliveryId": 13,
+        "stopOrder": 5,
+        "address": "Zielona 25/11, 90-601 Łódź",
+        "latitude": 51.77,
+        "longitude": 19.452
+      },
+      {
+        "deliveryId": 14,
+        "stopOrder": 6,
+        "address": "Gdańska 91, 90-613 Łódź",
+        "latitude": 51.765,
+        "longitude": 19.449
+      }
+    ]
+  },
+  {
+    "sourceRoutePlanId": 102,
+    "tripId": 1,
+    "totalDistanceM": 7258,
+    "drivingTimeS": 654,
+    "serviceTimeS": 360,
+    "totalTimeS": 1014,
+    "calculatedAt": "2026-11-22T10:22:48Z",
+    "courierKeycloakId": "c0a1e002-5b2f-4c8e-9a10-000000000002",
+    "stops": [
+      {
+        "deliveryId": 1,
+        "stopOrder": 1,
+        "address": "Piotrkowska 104/12, 90-926 Łódź",
+        "latitude": 51.7653,
+        "longitude": 19.4572
+      },
+      {
+        "deliveryId": 14,
+        "stopOrder": 2,
+        "address": "Gdańska 91, 90-613 Łódź",
+        "latitude": 51.765,
+        "longitude": 19.449
+      },
+      {
+        "deliveryId": 13,
+        "stopOrder": 3,
+        "address": "Zielona 25/11, 90-601 Łódź",
+        "latitude": 51.77,
+        "longitude": 19.452
+      },
+      {
+        "deliveryId": 12,
+        "stopOrder": 4,
+        "address": "Aleja Tadeusza Kościuszki 80/4, 90-437 Łódź",
+        "latitude": 51.759,
+        "longitude": 19.4555
+      },
+      {
+        "deliveryId": 11,
+        "stopOrder": 5,
+        "address": "Piotrkowska 217, 90-451 Łódź",
+        "latitude": 51.7535,
+        "longitude": 19.4595
+      },
+      {
+        "deliveryId": 2,
+        "stopOrder": 6,
+        "address": "Gabriela Narutowicza 68, 90-136 Łódź",
+        "latitude": 51.7722,
+        "longitude": 19.4738
+      }
+    ]
+  },
+  {
+    "sourceRoutePlanId": 103,
+    "tripId": 2,
+    "totalDistanceM": 3104,
+    "drivingTimeS": 280,
+    "serviceTimeS": 300,
+    "totalTimeS": 580,
+    "calculatedAt": "2026-11-23T08:47:05Z",
+    "courierKeycloakId": "c0a1e003-5b2f-4c8e-9a10-000000000003",
+    "stops": [
+      {
+        "deliveryId": 3,
+        "stopOrder": 1,
+        "address": "Tadeusza Kościuszki 53/3, 90-514 Łódź",
+        "latitude": 51.7624,
+        "longitude": 19.4521
+      },
+      {
+        "deliveryId": 15,
+        "stopOrder": 2,
+        "address": "Wólczańska 128/6, 90-521 Łódź",
+        "latitude": 51.758,
+        "longitude": 19.453
+      },
+      {
+        "deliveryId": 16,
+        "stopOrder": 3,
+        "address": "Henryka Sienkiewicza 61, 90-009 Łódź",
+        "latitude": 51.766,
+        "longitude": 19.464
+      },
+      {
+        "deliveryId": 17,
+        "stopOrder": 4,
+        "address": "Jana Kilińskiego 102/15, 90-012 Łódź",
+        "latitude": 51.765,
+        "longitude": 19.468
+      },
+      {
+        "deliveryId": 18,
+        "stopOrder": 5,
+        "address": "Juliana Tuwima 45, 90-021 Łódź",
+        "latitude": 51.768,
+        "longitude": 19.469
+      }
+    ]
+  },
+  {
+    "sourceRoutePlanId": 104,
+    "tripId": 3,
+    "totalDistanceM": 3188,
+    "drivingTimeS": 287,
+    "serviceTimeS": 240,
+    "totalTimeS": 527,
+    "calculatedAt": "2026-11-23T15:40:12Z",
+    "courierKeycloakId": "c0a1e004-5b2f-4c8e-9a10-000000000004",
+    "stops": [
+      {
+        "deliveryId": 4,
+        "stopOrder": 1,
+        "address": "Zachodnia 81, 90-402 Łódź",
+        "latitude": 51.7702,
+        "longitude": 19.4483
+      },
+      {
+        "deliveryId": 19,
+        "stopOrder": 2,
+        "address": "Stefana Jaracza 40/3, 90-262 Łódź",
+        "latitude": 51.7745,
+        "longitude": 19.465
+      },
+      {
+        "deliveryId": 20,
+        "stopOrder": 3,
+        "address": "Rewolucji 1905 r. 52, 90-213 Łódź",
+        "latitude": 51.773,
+        "longitude": 19.463
+      },
+      {
+        "deliveryId": 21,
+        "stopOrder": 4,
+        "address": "Północna 27/9, 91-425 Łódź",
+        "latitude": 51.781,
+        "longitude": 19.461
+      }
+    ]
+  },
+  {
+    "sourceRoutePlanId": 105,
+    "tripId": 3,
+    "totalDistanceM": 2765,
+    "drivingTimeS": 249,
+    "serviceTimeS": 240,
+    "totalTimeS": 489,
+    "calculatedAt": "2026-11-23T16:05:33Z",
+    "courierKeycloakId": "c0a1e004-5b2f-4c8e-9a10-000000000004",
+    "stops": [
+      {
+        "deliveryId": 4,
+        "stopOrder": 1,
+        "address": "Zachodnia 81, 90-402 Łódź",
+        "latitude": 51.7702,
+        "longitude": 19.4483
+      },
+      {
+        "deliveryId": 20,
+        "stopOrder": 2,
+        "address": "Rewolucji 1905 r. 52, 90-213 Łódź",
+        "latitude": 51.773,
+        "longitude": 19.463
+      },
+      {
+        "deliveryId": 19,
+        "stopOrder": 3,
+        "address": "Stefana Jaracza 40/3, 90-262 Łódź",
+        "latitude": 51.7745,
+        "longitude": 19.465
+      },
+      {
+        "deliveryId": 21,
+        "stopOrder": 4,
+        "address": "Północna 27/9, 91-425 Łódź",
+        "latitude": 51.781,
+        "longitude": 19.461
+      }
+    ]
+  },
+  {
+    "sourceRoutePlanId": 106,
+    "tripId": 4,
+    "totalDistanceM": 11772,
+    "drivingTimeS": 1060,
+    "serviceTimeS": 360,
+    "totalTimeS": 1420,
+    "calculatedAt": "2026-11-24T09:15:42Z",
+    "courierKeycloakId": "c0a1e005-5b2f-4c8e-9a10-000000000005",
+    "stops": [
+      {
+        "deliveryId": 5,
+        "stopOrder": 1,
+        "address": "Ogrodowa 17/8, 91-065 Łódź",
+        "latitude": 51.7798,
+        "longitude": 19.4469
+      },
+      {
+        "deliveryId": 22,
+        "stopOrder": 2,
+        "address": "Zgierska 89, 91-473 Łódź",
+        "latitude": 51.792,
+        "longitude": 19.45
+      },
+      {
+        "deliveryId": 23,
+        "stopOrder": 3,
+        "address": "Bolesława Limanowskiego 140/22, 91-028 Łódź",
+        "latitude": 51.785,
+        "longitude": 19.425
+      },
+      {
+        "deliveryId": 24,
+        "stopOrder": 4,
+        "address": "Legionów 82, 91-072 Łódź",
+        "latitude": 51.774,
+        "longitude": 19.429
+      },
+      {
+        "deliveryId": 6,
+        "stopOrder": 5,
+        "address": "Pomorska 46/45, 90-224 Łódź",
+        "latitude": 51.7771,
+        "longitude": 19.4702
+      },
+      {
+        "deliveryId": 25,
+        "stopOrder": 6,
+        "address": "Kopcińskiego 22/5, 90-242 Łódź",
+        "latitude": 51.772,
+        "longitude": 19.488
+      }
+    ]
+  },
+  {
+    "sourceRoutePlanId": 107,
+    "tripId": 8,
+    "totalDistanceM": 7909,
+    "drivingTimeS": 712,
+    "serviceTimeS": 240,
+    "totalTimeS": 952,
+    "calculatedAt": "2026-11-24T14:32:10Z",
+    "courierKeycloakId": "c0a1e002-5b2f-4c8e-9a10-000000000002",
+    "stops": [
+      {
+        "deliveryId": 37,
+        "stopOrder": 1,
+        "address": "Stefana Żeromskiego 115/10, 90-542 Łódź",
+        "latitude": 51.756,
+        "longitude": 19.444
+      },
+      {
+        "deliveryId": 38,
+        "stopOrder": 2,
+        "address": "Marcina Kasprzaka 7, 91-078 Łódź",
+        "latitude": 51.776,
+        "longitude": 19.437
+      },
+      {
+        "deliveryId": 40,
+        "stopOrder": 3,
+        "address": "Strykowska 21, 91-725 Łódź",
+        "latitude": 51.79,
+        "longitude": 19.478
+      },
+      {
+        "deliveryId": 39,
+        "stopOrder": 4,
+        "address": "Wojska Polskiego 125/8, 91-726 Łódź",
+        "latitude": 51.793,
+        "longitude": 19.48
+      }
+    ]
+  }
+]

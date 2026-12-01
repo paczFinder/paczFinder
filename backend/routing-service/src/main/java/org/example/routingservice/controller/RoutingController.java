@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/routing")
+@RequestMapping("/routing")
 @Tag(name = "Routing Service", description = "Fasada nad silnikiem OSRM. Dostarcza macierzy kosztów oraz geometrii trasy dla Route Optimizer.")
 public class RoutingController {
 

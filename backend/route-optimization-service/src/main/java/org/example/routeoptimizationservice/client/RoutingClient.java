@@ -12,10 +12,10 @@ import java.util.List;
 @FeignClient(name = "routing-client")
 public interface RoutingClient {
 
-    @PostMapping("/api/v1/routing/matrix")
+    @PostMapping("/routing/matrix")
     MatrixResponse matrix(@RequestBody MatrixRequestBody body);
 
-    @PostMapping("/api/v1/routing/route")
+    @PostMapping("/routing/route")
     RouteResponseDto route(@RequestBody RouteRequestBody body);
 
     record MatrixRequestBody(List<PointDto> points) {}

@@ -20,7 +20,7 @@ import jakarta.validation.Valid;
 import java.util.concurrent.CompletableFuture;
 
 @RestController
-@RequestMapping("/api/v1/optimization")
+@RequestMapping("/optimization")
 public class RouteOptimizationController {
 
     private final RouteOptimizationService optimizationService;

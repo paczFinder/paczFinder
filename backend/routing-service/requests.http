@@ -5,7 +5,7 @@ POST http://localhost:5000/table/v1/driving/19.4586,51.7592;19.4650,51.7600;19.4
 POST http://localhost:5000/route/v1/driving/19.4586,51.7592;19.4650,51.7600;19.4700,51.7550;19.4586,51.7592?overview=full&geometries=geojson
 
 ### Pobranie macierzy kosztów przez Routing Service
-POST http://localhost:8080/api/v1/routing/matrix
+POST http://localhost:8080/routing/matrix
 Content-Type: application/json
 
 {
@@ -17,7 +17,7 @@ Content-Type: application/json
 }
 
 ### Pobranie geometrii trasy przez Routing Service
-POST http://localhost:8080/api/v1/routing/route
+POST http://localhost:8080/routing/route
 Content-Type: application/json
 
 {
