@@ -32,6 +32,10 @@ public class TripRepository implements PanacheRepository<Trip> {
         return count(LIST_QUERY, params(filter));
     }
 
+    public List<Trip> findByCourier(String courierKeycloakId) {
+        return list("vehicle.courierKeycloakId", courierKeycloakId);
+    }
+
     public Optional<Trip> findByDeliveryId(Long deliveryId) {
         return find(
                 "select t from Trip t join t.deliveries d where d.id = ?1",

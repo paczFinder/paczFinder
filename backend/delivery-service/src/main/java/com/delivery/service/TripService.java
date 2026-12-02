@@ -22,6 +22,7 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -60,6 +61,16 @@ public class TripService {
                 pageSize,
                 totalPages
         );
+    }
+
+   public List<TripResponse> findByCourier(String courierKeycloakId) {
+        return tripRepository.findByCourier(courierKeycloakId)
+                .stream()
+                .sorted(Comparator
+                        .comparing((Trip trip) -> trip.status == TripStatus.FINISHED)
+                        .thenComparing(trip -> trip.id))
+                .map(TripResponse::from)
+                .toList();
     }
 
     public TripResponse findById(Long id) {

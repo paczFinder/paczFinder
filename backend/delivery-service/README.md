@@ -38,8 +38,11 @@ mvn test
 
 ### Trips — `/trips`
 
+Lista `GET /trips` i operacje zarządzania kursami są dla ról `ADMIN` i `DISPATCHER`. `GET /trips/{id}`, `GET /trips/{id}/deliveries` i `POST /trips/{id}/finish` są dostępne też dla roli `COURIER`, ale tylko dla kursów jego pojazdu. `GET /trips/my` jest tylko dla roli `COURIER`.
+
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/trips/my` | Pobiera kursy pojazdów aktualnie przypisanych do zalogowanego kuriera — najpierw otwarte, zakończone na końcu (rola `COURIER`; kurier rozpoznawany po tokenie — claim `sub` = `courierKeycloakId` pojazdu) |
 | GET | `/trips?page=0&size=20` | Pobiera listę kursów z paginacją |
 | POST | `/trips` | Tworzy nowy kurs |
 | GET | `/trips/{id}` | Pobiera kurs po ID |
@@ -56,7 +59,7 @@ Wszystkie endpointy `/vehicles` są dostępne dla ról `ADMIN` i `DISPATCHER`, p
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/vehicles/my` | Pobiera pojazdy aktualnie przypisane do zalogowanego kuriera (rola `COURIER`; kurier rozpoznawany po tokenie — claim `sub` = `courierKeycloakId`) |
+| GET | `/vehicles/my` | Pobiera pojazdy aktualnie przypisane do zalogowanego kuriera |
 | GET | `/vehicles?page=0&size=20` | Pobiera listę pojazdów z paginacją |
 | POST | `/vehicles` | Tworzy nowy pojazd |
 | GET | `/vehicles/{id}` | Pobiera pojazd po ID |

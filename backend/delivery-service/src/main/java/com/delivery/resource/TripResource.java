@@ -26,6 +26,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.util.List;
 
@@ -37,11 +38,21 @@ public class TripResource {
     private final TripService tripService;
     private final TripAccess tripAccess;
     private final SecurityIdentity identity;
+    private final JsonWebToken jwt;
 
-    public TripResource(TripService tripService, TripAccess tripAccess, SecurityIdentity identity) {
+    public TripResource(TripService tripService, TripAccess tripAccess, SecurityIdentity identity,
+                        JsonWebToken jwt) {
         this.tripService = tripService;
         this.tripAccess = tripAccess;
         this.identity = identity;
+        this.jwt = jwt;
+    }
+
+    @GET
+    @Path("/my")
+    @RolesAllowed("COURIER")
+    public List<TripResponse> findMine() {
+        return tripService.findByCourier(currentUserId());
     }
 
     @GET
@@ -131,5 +142,10 @@ public class TripResource {
     public TripResponse finish(@PathParam("id") Long id) {
         tripAccess.requireCourierOwnsTrip(id, identity);
         return tripService.finish(id);
+    }
+
+    private String currentUserId() {
+        String subject = jwt.getSubject();
+        return subject != null ? subject : identity.getPrincipal().getName();
     }
 }
