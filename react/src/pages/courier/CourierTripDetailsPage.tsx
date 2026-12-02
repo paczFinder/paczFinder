@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-    Alert, Box, Button, CircularProgress, LinearProgress, Paper, Snackbar, Tooltip, Typography,
+    Alert, Badge, Box, Button, CircularProgress, LinearProgress, Paper, Snackbar, Tooltip, Typography,
 } from "@mui/material";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import FlagRoundedIcon from "@mui/icons-material/FlagRounded";
@@ -9,6 +9,7 @@ import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import AppLayout from "../../components/AppLayout";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import RouteMap, { type RouteMapStop } from "../../components/map/RouteMap";
 import { DeliverySizeChip, DeliveryStatusChip, TripStatusChip } from "../../components/StatusChips";
 import { getErrorMessage } from "../../api/authApi";
 import { formatAddress, markDeliveryDelivered, type Delivery } from "../../api/deliveryApi";
@@ -72,6 +73,22 @@ export default function CourierTripDetailsPage() {
             cancelled = true;
         };
     }, [tripId, validId, reloadKey]);
+
+    // Backend zwraca dostawy kursu bez kolejności — sortujemy po ID, żeby karty i numery na mapie były stałe.
+    const deliveries = useMemo(
+        () => [...(data?.deliveries ?? [])].sort((a, b) => a.id - b.id),
+        [data],
+    );
+    const mapStops = useMemo<RouteMapStop[]>(
+        () => deliveries.map((delivery, index) => ({
+            deliveryId: delivery.id,
+            order: index + 1,
+            address: formatAddress(delivery),
+            latitude: delivery.latitude,
+            longitude: delivery.longitude,
+        })),
+        [deliveries],
+    );
 
     const finishBlockedReason = ((): string | null => {
         if (!data) return null;
@@ -182,21 +199,38 @@ export default function CourierTripDetailsPage() {
                         </Box>
                     </Paper>
 
+                    {mapStops.length > 0 && (
+                        <Paper elevation={0} sx={[cardSx(), courierSectionSx()]}>
+                            <Typography sx={courierSectionTitleSx()}>Route</Typography>
+                            <RouteMap stops={mapStops} />
+                        </Paper>
+                    )}
+
                     <Paper elevation={0} sx={cardSx()}>
                         <Typography sx={courierSectionTitleSx()}>
-                            Deliveries ({data.deliveries.length})
+                            Deliveries ({deliveries.length})
                         </Typography>
 
-                        {data.deliveries.length === 0 ? (
+                        {deliveries.length === 0 ? (
                             <Box sx={stateBoxSx()}>
                                 <Typography>No deliveries in this trip yet.</Typography>
                             </Box>
                         ) : (
                             <Box sx={courierGridSx()}>
-                                {data.deliveries.map((delivery) => (
+                                {deliveries.map((delivery, index) => (
                                     <Box key={delivery.id} sx={courierBoxSx()}>
                                         <Box sx={courierBoxHeaderSx()}>
-                                            <Inventory2RoundedIcon sx={rowIconSx(delivery.status === "DELIVERED")} />
+                                            <Tooltip title={`Stop ${index + 1} on the map`}>
+                                                <Badge
+                                                    badgeContent={index + 1}
+                                                    color="primary"
+                                                    overlap="circular"
+                                                    anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                                                    sx={{ mr: 0.75, "& .MuiBadge-badge": { fontWeight: 700 } }}
+                                                >
+                                                    <Inventory2RoundedIcon sx={rowIconSx(delivery.status === "DELIVERED")} />
+                                                </Badge>
+                                            </Tooltip>
                                             <Typography sx={courierBoxTitleSx()}>
                                                 #{delivery.id} · {delivery.recipientName}
                                             </Typography>
