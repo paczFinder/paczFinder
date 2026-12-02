@@ -16,23 +16,31 @@ export type RoadRoute = {
     error: string | null;
 };
 
-/** Trasa po drogach z routing-service (POST /routing/route) dla punktów w podanej kolejności. */
-export function useRoadRoute(stops: RouteMapStop[]): RoadRoute {
+/**
+ * Trasa po drogach z routing-service (POST /routing/route) dla punktów w podanej kolejności.
+ * Z magazynem (depot) trasa zaczyna się i kończy w magazynie — tak jak liczy route-optimization-service.
+ */
+export function useRoadRoute(stops: RouteMapStop[], depot?: [number, number]): RoadRoute {
+    const depotLat = depot?.[0];
+    const depotLon = depot?.[1];
     const routeKey = useMemo(
-        () => stops.map((s) => `${s.latitude},${s.longitude}`).join(";"),
-        [stops],
+        () => `${depotLat ?? ""},${depotLon ?? ""}|` + stops.map((s) => `${s.latitude},${s.longitude}`).join(";"),
+        [stops, depotLat, depotLon],
     );
 
     const [result, setResult] = useState<RoadRouteResult | null>(null);
 
     useEffect(() => {
-        if (stops.length < 2) return;
+        const withDepot = depotLat !== undefined && depotLon !== undefined;
+        if (stops.length < (withDepot ? 1 : 2)) return;
         let cancelled = false;
-        const orderedPoints = stops.map((s) => ({
+        const stopPoints = stops.map((s) => ({
             id: String(s.deliveryId),
             lat: s.latitude,
             lon: s.longitude,
         }));
+        const depotPoint = withDepot ? [{ id: "depot", lat: depotLat, lon: depotLon }] : [];
+        const orderedPoints = [...depotPoint, ...stopPoints, ...depotPoint];
         getRoadRoute(orderedPoints)
             .then((route) => {
                 if (!cancelled) setResult({ key: routeKey, line: toLatLngs(route), error: null });
@@ -43,12 +51,12 @@ export function useRoadRoute(stops: RouteMapStop[]): RoadRoute {
         return () => {
             cancelled = true;
         };
-    }, [stops, routeKey]);
+    }, [stops, routeKey, depotLat, depotLon]);
 
     const current = result?.key === routeKey ? result : null;
     return {
         line: current?.line ?? [],
-        loading: stops.length > 1 && current === null,
+        loading: stops.length >= (depot ? 1 : 2) && current === null,
         error: current?.error ?? null,
     };
 }

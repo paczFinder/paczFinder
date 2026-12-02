@@ -1,26 +1,22 @@
-import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
     Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent,
     DialogTitle, Table, TableBody, TableCell, TableHead, TableRow, Typography,
 } from "@mui/material";
-import StraightenRoundedIcon from "@mui/icons-material/StraightenRounded";
-import DirectionsCarRoundedIcon from "@mui/icons-material/DirectionsCarRounded";
-import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
-import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import RouteMap, { type RouteMapStop } from "../map/RouteMap";
+import RouteSummary from "./RouteSummary";
 import CourierCell from "../CourierCell";
 import type { CourierMap } from "../../api/courierApi";
 import { getErrorMessage } from "../../api/authApi";
 import { getDelivery, type Delivery } from "../../api/deliveryApi";
 import {
-    formatCalculatedAt, formatDistance, formatDuration, getRouteHistoryById,
+    formatCalculatedAt, getRouteHistoryById,
     type RouteHistory, type RouteHistoryStop,
 } from "../../api/historyApi";
 import {
     compactSecondaryButtonSx, detailsLabelSx, detailsListSx, detailsRowSx, detailsValueSx,
     dialogActionsSx, dialogPaperSx, dialogTitleSx, helperTextSx,
-    historySummaryIconSx, historySummaryLabelSx, historySummarySx, historySummaryTileSx,
-    historySummaryValueSx, monoTextSx, mutedTextSx, sectionTitleSx, stateBoxSx,
+    monoTextSx, mutedTextSx, sectionTitleSx, stateBoxSx,
     stopOrderBadgeSx, tableHeadCellSx,
 } from "../../styles/AppStyle";
 
@@ -94,14 +90,6 @@ export default function RouteHistoryDetailsDialog({ historyId, preloaded, courie
         [locatedStops, deliveries],
     );
 
-    const summary: [string, ReactElement, string][] = history
-        ? [
-            ["Distance", <StraightenRoundedIcon sx={historySummaryIconSx()} />, formatDistance(history.totalDistanceM)],
-            ["Driving", <DirectionsCarRoundedIcon sx={historySummaryIconSx()} />, formatDuration(history.drivingTimeS)],
-            ["Service", <Inventory2RoundedIcon sx={historySummaryIconSx()} />, formatDuration(history.serviceTimeS)],
-            ["Total time", <ScheduleRoundedIcon sx={historySummaryIconSx()} />, formatDuration(history.totalTimeS)],
-        ]
-        : [];
 
     const rows: [string, ReactNode][] = history
         ? [
@@ -133,17 +121,7 @@ export default function RouteHistoryDetailsDialog({ historyId, preloaded, courie
 
                 {history && (
                     <>
-                        <Box sx={historySummarySx()}>
-                            {summary.map(([label, icon, value]) => (
-                                <Box key={label} sx={historySummaryTileSx()}>
-                                    <Typography component="div" sx={historySummaryLabelSx()}>
-                                        {icon}
-                                        {label}
-                                    </Typography>
-                                    <Typography sx={historySummaryValueSx()}>{value}</Typography>
-                                </Box>
-                            ))}
-                        </Box>
+                        <RouteSummary history={history} />
 
                         <Box sx={{ ...detailsListSx(), mt: 2 }}>
                             {rows.map(([label, value]) => (
