@@ -19,19 +19,38 @@ import org.springframework.stereotype.Component;
 public class SimulatedAnnealingOptimizer {
 
     private static final int DEPOT_INDEX = 0;
-    private static final double INITIAL_TEMPERATURE_RATIO = 0.1;   // T0 = 10% kosztu rozwiązania startowego
-    private static final double MIN_TEMPERATURE_RATIO = 1e-4;      // stop, gdy T < T0 * MIN_TEMPERATURE_RATIO
-    private static final double COOLING_RATE = 0.99;               // współczynnik schładzania
-    private static final int ITERATIONS_PER_TEMPERATURE = 1000;    // liczba prób ruchu na jednym poziomie temperatury
+    private static final double INITIAL_TEMPERATURE_RATIO = 0.01;   // T0 = 1% kosztu rozwiązania startowego
+    private static final double MIN_TEMPERATURE_RATIO = 1e-3;      // stop, gdy T < T0 * MIN_TEMPERATURE_RATIO
+    private static final double COOLING_RATE = 0.995;               // współczynnik schładzania
+    private static final int ITERATIONS_PER_TEMPERATURE = 2000;    // liczba prób ruchu na jednym poziomie temperatury
 
     private final Random random;
+    private final double initialTemperatureRatio;
+    private final double minTemperatureRatio;
+    private final double coolingRate;
+    private final int iterationsPerTemperature;
 
     public SimulatedAnnealingOptimizer() {
-        this.random = new Random();
+        this(new Random(), INITIAL_TEMPERATURE_RATIO, MIN_TEMPERATURE_RATIO, COOLING_RATE, ITERATIONS_PER_TEMPERATURE);
     }
 
     public SimulatedAnnealingOptimizer(long seed) {
-        this.random = new Random(seed);
+        this(new Random(seed), INITIAL_TEMPERATURE_RATIO, MIN_TEMPERATURE_RATIO, COOLING_RATE, ITERATIONS_PER_TEMPERATURE);
+    }
+
+    /** Konstruktor z własnymi parametrami – używany w testach porównujących ustawienia wyżarzania. */
+    public SimulatedAnnealingOptimizer(long seed, double initialTemperatureRatio, double minTemperatureRatio,
+                                       double coolingRate, int iterationsPerTemperature) {
+        this(new Random(seed), initialTemperatureRatio, minTemperatureRatio, coolingRate, iterationsPerTemperature);
+    }
+
+    private SimulatedAnnealingOptimizer(Random random, double initialTemperatureRatio, double minTemperatureRatio,
+                                        double coolingRate, int iterationsPerTemperature) {
+        this.random = random;
+        this.initialTemperatureRatio = initialTemperatureRatio;
+        this.minTemperatureRatio = minTemperatureRatio;
+        this.coolingRate = coolingRate;
+        this.iterationsPerTemperature = iterationsPerTemperature;
     }
 
     public Solution optimize(Location depot, List<Location> deliveries, List<Integer> vehicleCapacities, double[][] costMatrix) {
@@ -67,12 +86,12 @@ public class SimulatedAnnealingOptimizer {
         List<List<Integer>> best = copy(current);
         double bestCost = currentCost;
 
-        double temperature = INITIAL_TEMPERATURE_RATIO * currentCost;
-        double minTemperature = temperature * MIN_TEMPERATURE_RATIO;
+        double temperature = initialTemperatureRatio * currentCost;
+        double minTemperature = temperature * minTemperatureRatio;
 
         // Główna pętla wyżarzania
         while (temperature > minTemperature) {
-            for (int i = 0; i < ITERATIONS_PER_TEMPERATURE; i++) {
+            for (int i = 0; i < iterationsPerTemperature; i++) {
                 List<List<Integer>> candidate = swapTwoPackages(current, demands, capacities);
                 if (candidate == null) {
                     continue; // zamiana przekroczyłaby pojemność auta
@@ -94,7 +113,7 @@ public class SimulatedAnnealingOptimizer {
             }
 
             // Schładzanie
-            temperature *= COOLING_RATE;
+            temperature *= coolingRate;
         }
 
         return new Solution(best, totalCost(best, distances));
