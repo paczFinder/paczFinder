@@ -89,5 +89,8 @@ export const createDelivery = (payload: DeliveryPayload) =>
 export const updateDelivery = (id: number, payload: DeliveryPayload) =>
     apiRequest<Delivery>(`/deliveries/${id}`, { method: "PUT", body: payload });
 
+export const markDeliveryDelivered = (id: number) =>
+    apiRequest<Delivery>(`/deliveries/${id}/status`, { method: "PATCH", body: { status: "DELIVERED" } });
+
 export const deleteDelivery = (id: number) =>
     apiRequest<void>(`/deliveries/${id}`, { method: "DELETE" });

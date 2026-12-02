@@ -5,12 +5,13 @@ import {
 } from "@mui/material";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import FlagRoundedIcon from "@mui/icons-material/FlagRounded";
+import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import AppLayout from "../../components/AppLayout";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { DeliverySizeChip, DeliveryStatusChip, TripStatusChip } from "../../components/StatusChips";
-import { getCurrentUserId, getErrorMessage } from "../../api/authApi";
-import { formatAddress, type Delivery } from "../../api/deliveryApi";
+import { getErrorMessage } from "../../api/authApi";
+import { formatAddress, markDeliveryDelivered, type Delivery } from "../../api/deliveryApi";
 import { formatCoordinates } from "../../api/geocodingApi";
 import { finishTrip, getTrip, getTripDeliveries, tripLoadPercent, type Trip } from "../../api/tripApi";
 import {
@@ -54,6 +55,7 @@ export default function CourierTripDetailsPage() {
     const [error, setError] = useState<string | null>(validId ? null : "Trip not found.");
     const [reloadKey, setReloadKey] = useState(0);
     const [confirmFinish, setConfirmFinish] = useState(false);
+    const [deliveryToMark, setDeliveryToMark] = useState<Delivery | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
 
     useEffect(() => {
@@ -61,12 +63,7 @@ export default function CourierTripDetailsPage() {
         let cancelled = false;
         Promise.all([getTrip(tripId), getTripDeliveries(tripId)])
             .then(([trip, deliveries]) => {
-                if (cancelled) return;
-                if (trip.courierKeycloakId !== getCurrentUserId()) {
-                    setError("Trip not found.");
-                    return;
-                }
-                setData({ trip, deliveries });
+                if (!cancelled) setData({ trip, deliveries });
             })
             .catch((e: unknown) => {
                 if (!cancelled) setError(getErrorMessage(e));
@@ -79,8 +76,9 @@ export default function CourierTripDetailsPage() {
     const finishBlockedReason = ((): string | null => {
         if (!data) return null;
         if (data.deliveries.length === 0) return "A trip without deliveries cannot be finished.";
-        if (data.deliveries.some((delivery) => delivery.status !== "IN_DELIVERY")) {
-            return "All deliveries must be in delivery to finish the trip.";
+        // backend kończy kurs, gdy wszystkie dostawy są IN_DELIVERY albo już DELIVERED
+        if (data.deliveries.some((delivery) => delivery.status !== "IN_DELIVERY" && delivery.status !== "DELIVERED")) {
+            return "All deliveries must be in delivery or delivered to finish the trip.";
         }
         return null;
     })();
@@ -92,6 +90,16 @@ export default function CourierTripDetailsPage() {
         setData({ trip, deliveries });
         setConfirmFinish(false);
         setNotice("Trip finished. Its deliveries are marked as delivered.");
+    };
+
+    const handleMarkDelivered = async (delivery: Delivery): Promise<void> => {
+        const updated = await markDeliveryDelivered(delivery.id);
+        setData((current) => current && {
+            ...current,
+            deliveries: current.deliveries.map((d) => (d.id === updated.id ? updated : d)),
+        });
+        setDeliveryToMark(null);
+        setNotice(`Delivery #${updated.id} marked as delivered.`);
     };
 
     const reload = (): void => {
@@ -192,6 +200,18 @@ export default function CourierTripDetailsPage() {
                                             <Typography sx={courierBoxTitleSx()}>
                                                 #{delivery.id} · {delivery.recipientName}
                                             </Typography>
+                                            {data.trip.status === "ADDED" && delivery.status === "IN_DELIVERY" && (
+                                                <Tooltip title="Mark as delivered">
+                                                    <Button
+                                                        variant="outlined"
+                                                        aria-label="Mark as delivered"
+                                                        onClick={() => setDeliveryToMark(delivery)}
+                                                        sx={[compactSecondaryButtonSx(), { ml: "auto", minWidth: 0, px: 1.5 }]}
+                                                    >
+                                                        <CheckCircleRoundedIcon fontSize="small" />
+                                                    </Button>
+                                                </Tooltip>
+                                            )}
                                         </Box>
                                         <Box sx={detailsListSx()}>
                                             {deliveryRows(delivery).map(([label, value]) => (
@@ -216,6 +236,16 @@ export default function CourierTripDetailsPage() {
                     confirmLabel="Finish"
                     onClose={() => setConfirmFinish(false)}
                     onConfirm={handleFinish}
+                />
+            )}
+
+            {deliveryToMark && (
+                <ConfirmDialog
+                    title="Mark as delivered"
+                    message={`Are you sure you want to mark delivery #${deliveryToMark.id} for ${deliveryToMark.recipientName} as delivered?`}
+                    confirmLabel="Save"
+                    onClose={() => setDeliveryToMark(null)}
+                    onConfirm={() => handleMarkDelivered(deliveryToMark)}
                 />
             )}
 

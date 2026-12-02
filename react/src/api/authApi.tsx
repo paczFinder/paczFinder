@@ -72,7 +72,6 @@ export const clearTokens = (): void => {
 };
 
 type JwtPayload = {
-    sub?: string;
     exp?: number;
     realm_access?: { roles?: string[] };
 };
@@ -114,12 +113,6 @@ export type Role = (typeof ROLES)[keyof typeof ROLES];
 export const getUserRoles = (): string[] => {
     const tokens = loadTokens();
     return tokens ? (decodeJwt(tokens.token).realm_access?.roles ?? []) : [];
-};
-
-/** Keycloak ID zalogowanego użytkownika (claim `sub` z access tokena) — to samo co courierKeycloakId w danych. */
-export const getCurrentUserId = (): string | null => {
-    const tokens = loadTokens();
-    return tokens ? (decodeJwt(tokens.token).sub ?? null) : null;
 };
 
 export const hasAnyRole = (roles: readonly Role[]): boolean => {

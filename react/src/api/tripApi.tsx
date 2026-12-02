@@ -49,6 +49,9 @@ export const getTrips = (page: number, size: number, query: TripQuery = DEFAULT_
     return apiRequest<Paginated<Trip>>(`/trips?${params.toString()}`);
 };
 
+export const getMyTrips = () =>
+    apiRequest<Trip[]>("/trips/my");
+
 export const getTrip = (id: number) =>
     apiRequest<Trip>(`/trips/${id}`);
 

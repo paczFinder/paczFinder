@@ -4,15 +4,13 @@ import { Alert, Box, Button, CircularProgress, LinearProgress, Paper, Typography
 import RouteRoundedIcon from "@mui/icons-material/RouteRounded";
 import AppLayout from "../../components/AppLayout";
 import { TripStatusChip } from "../../components/StatusChips";
-import { getCurrentUserId, getErrorMessage } from "../../api/authApi";
-import { getTrips, tripLoadPercent, type Trip } from "../../api/tripApi";
+import { getErrorMessage } from "../../api/authApi";
+import { getMyTrips, tripLoadPercent, type Trip } from "../../api/tripApi";
 import {
     bodyTextSx, capacityBarSx, cardSx, compactSecondaryButtonSx, courierBoxClickableSx, courierBoxHeaderSx,
     courierBoxTitleSx, courierGridSx, detailsLabelSx, detailsListSx, detailsRowSx,
     detailsValueSx, monoTextSx, pageHeaderSx, pageTitleSx, rowIconSx, stateBoxSx,
 } from "../../styles/AppStyle";
-
-const FETCH_ALL_SIZE = 1000;
 
 const tripRows = (trip: Trip): [string, ReactNode][] => [
     ["Vehicle", `${trip.vehicleBrand} ${trip.vehicleModel}`],
@@ -28,11 +26,6 @@ const tripRows = (trip: Trip): [string, ReactNode][] => [
     ["Status", <TripStatusChip status={trip.status} />],
 ];
 
-const byFinishedLastThenOldest = (a: Trip, b: Trip): number => {
-    if (a.status !== b.status) return a.status === "FINISHED" ? 1 : -1;
-    return a.id - b.id;
-};
-
 export default function CourierTripPage() {
     const [trips, setTrips] = useState<Trip[] | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -41,10 +34,9 @@ export default function CourierTripPage() {
 
     useEffect(() => {
         let cancelled = false;
-        getTrips(0, FETCH_ALL_SIZE)
-            .then((page) => {
-                if (cancelled) return;
-                setTrips(page.content.filter((trip) => trip.courierKeycloakId === getCurrentUserId()).sort(byFinishedLastThenOldest));
+        getMyTrips()
+            .then((result) => {
+                if (!cancelled) setTrips(result);
             })
             .catch((e: unknown) => {
                 if (!cancelled) setError(getErrorMessage(e));
