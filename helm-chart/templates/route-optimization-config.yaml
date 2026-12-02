@@ -6,3 +6,5 @@ data:
   DELIVERY_BASE_URL: "http://backend-delivery-service:8080"
   ROUTING_BASE_URL: "http://backend-routing-service:8080"
   HISTORY_BASE_URL: "http://backend-history-service:8080"
+  DEPOT_LATITUDE: "51.7592"
+  DEPOT_LONGITUDE: "19.4586"

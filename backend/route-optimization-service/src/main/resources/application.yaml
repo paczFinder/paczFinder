@@ -39,3 +39,7 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
+
+depot:
+  latitude: ${DEPOT_LATITUDE:51.7592}
+  longitude: ${DEPOT_LONGITUDE:19.4586}
