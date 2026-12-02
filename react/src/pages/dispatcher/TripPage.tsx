@@ -18,6 +18,8 @@ import VehiclePickerDialog from "../../components/trips/VehiclePickerDialog";
 import AddDeliveriesDialog from "../../components/trips/AddDeliveriesDialog";
 import TripDetailsDialog from "../../components/trips/TripDetailsDialog";
 import TripToolbar from "../../components/trips/TripToolbar";
+import CourierCell from "../../components/CourierCell";
+import { useCouriers } from "../../hooks/useCouriers";
 import { getErrorMessage, type Paginated } from "../../api/authApi";
 import {
     addDeliveriesToTrip, addDeliveryToTrip, changeTripVehicle, createTrip,
@@ -26,10 +28,9 @@ import {
 import { clearFilters, countActiveFilters } from "../../utils/listQuery";
 import { alertSx } from "../../styles/LoginStyle";
 import {
-    actionIconSx, actionsCellSx, bodyTextSx, brandCellSx, capacityBarSx, capacityCellSx,
-    cardSx, compactPrimaryButtonSx, compactSecondaryButtonSx, dangerIconSx, headerActionsSx,
-    monoTextSx, mutedTextSx, nowrapCellSx, pageHeaderSx, pageTitleSx, rowIconSx,
-    stateBoxSx, tableHeadCellSx,
+    actionIconSx, actionsCellSx, bodyTextSx, brandCellSx, capacityBarSx, capacityCellSx, cardSx,
+    compactPrimaryButtonSx, compactSecondaryButtonSx, dangerIconSx, headerActionsSx, nowrapCellSx,
+    pageHeaderSx, pageTitleSx, rowIconSx, stateBoxSx, tableHeadCellSx,
 } from "../../styles/AppStyle";
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50];
@@ -45,8 +46,6 @@ type DialogState =
 
 type Notice = { severity: "success" | "error"; message: string } | null;
 
-const shortId = (id: string): string => (id.length > 12 ? `${id.slice(0, 8)}…` : id);
-
 export default function TripPage() {
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -58,6 +57,7 @@ export default function TripPage() {
     const [loadError, setLoadError] = useState<string | null>(null);
 
     const [dialog, setDialog] = useState<DialogState>(null);
+    const couriers = useCouriers();
     const [notice, setNotice] = useState<Notice>(null);
 
     useEffect(() => {
@@ -252,15 +252,7 @@ export default function TripPage() {
                                                     {trip.vehicleBrand} {trip.vehicleModel} ({trip.registrationNumber})
                                                 </TableCell>
                                                 <TableCell sx={nowrapCellSx()}>
-                                                    {trip.courierKeycloakId ? (
-                                                        <Tooltip title={trip.courierKeycloakId}>
-                                                            <Box component="span" sx={monoTextSx()}>
-                                                                {shortId(trip.courierKeycloakId)}
-                                                            </Box>
-                                                        </Tooltip>
-                                                    ) : (
-                                                        <Box component="span" sx={mutedTextSx()}>—</Box>
-                                                    )}
+                                                    <CourierCell courierId={trip.courierKeycloakId} couriers={couriers} />
                                                 </TableCell>
                                                 <TableCell align="right">{trip.deliveryCount}</TableCell>
                                                 <TableCell sx={capacityCellSx()}>
@@ -391,7 +383,7 @@ export default function TripPage() {
             )}
 
             {dialog?.type === "details" && (
-                <TripDetailsDialog tripId={dialog.tripId} onClose={closeDialog} />
+                <TripDetailsDialog tripId={dialog.tripId} couriers={couriers} onClose={closeDialog} />
             )}
 
             {dialog?.type === "finish" && (

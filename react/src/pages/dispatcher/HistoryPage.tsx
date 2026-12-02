@@ -11,6 +11,8 @@ import AppLayout from "../../components/AppLayout";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import HistoryToolbar from "../../components/history/HistoryToolbar";
 import RouteHistoryDetailsDialog from "../../components/history/RouteHistoryDetailsDialog";
+import CourierCell from "../../components/CourierCell";
+import { useCouriers } from "../../hooks/useCouriers";
 import { ApiError, getErrorMessage } from "../../api/authApi";
 import {
     deleteRouteHistory, formatCalculatedAt, formatDistance, formatDuration,
@@ -20,7 +22,7 @@ import {
 import { alertSx } from "../../styles/LoginStyle";
 import {
     actionIconSx, actionsCellSx, bodyTextSx, brandCellSx, cardSx, compactSecondaryButtonSx,
-    dangerIconSx, monoTextSx, mutedTextSx, nowrapCellSx, pageHeaderSx, pageTitleSx,
+    dangerIconSx, nowrapCellSx, pageHeaderSx, pageTitleSx,
     rowIconSx, stateBoxSx, tableHeadCellSx,
 } from "../../styles/AppStyle";
 
@@ -39,8 +41,6 @@ type DialogState =
     | null;
 
 type Notice = { severity: "success" | "error"; message: string } | null;
-
-const shortId = (id: string): string => (id.length > 12 ? `${id.slice(0, 8)}…` : id);
 
 const isNotFound = (err: unknown): boolean => err instanceof ApiError && err.status === 404;
 
@@ -114,6 +114,7 @@ export default function HistoryPage() {
     const [loadError, setLoadError] = useState<string | null>(null);
 
     const [dialog, setDialog] = useState<DialogState>(null);
+    const couriers = useCouriers();
     const [notice, setNotice] = useState<Notice>(null);
 
     const target = targetOf(query.search);
@@ -275,15 +276,7 @@ export default function HistoryPage() {
                                                 </Tooltip>
                                             </TableCell>
                                             <TableCell sx={nowrapCellSx()}>
-                                                {history.courierKeycloakId ? (
-                                                    <Tooltip title={history.courierKeycloakId}>
-                                                        <Box component="span" sx={monoTextSx()}>
-                                                            {shortId(history.courierKeycloakId)}
-                                                        </Box>
-                                                    </Tooltip>
-                                                ) : (
-                                                    <Box component="span" sx={mutedTextSx()}>—</Box>
-                                                )}
+                                                <CourierCell courierId={history.courierKeycloakId} couriers={couriers} />
                                             </TableCell>
 
                                             <TableCell sx={actionsCellSx()}>
@@ -332,6 +325,7 @@ export default function HistoryPage() {
                 <RouteHistoryDetailsDialog
                     historyId={dialog.history.id}
                     preloaded={dialog.history}
+                    couriers={couriers}
                     onClose={() => setDialog(null)}
                 />
             )}

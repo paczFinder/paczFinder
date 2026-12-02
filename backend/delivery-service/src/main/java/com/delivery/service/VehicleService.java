@@ -45,6 +45,13 @@ public class VehicleService {
         );
     }
 
+    public List<VehicleResponse> findByCourier(String courierKeycloakId) {
+        return vehicleRepository.findByCourier(courierKeycloakId)
+                .stream()
+                .map(VehicleResponse::from)
+                .toList();
+    }
+
     public VehicleResponse findById(Long id) {
         Vehicle vehicle = getVehicle(id);
         return VehicleResponse.from(vehicle);

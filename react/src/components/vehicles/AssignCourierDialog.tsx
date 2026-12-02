@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import {
-    Alert, Button, CircularProgress, Dialog, DialogActions,
+    Alert, Autocomplete, Box, Button, CircularProgress, Dialog, DialogActions,
     DialogContent, DialogContentText, DialogTitle, TextField,
 } from "@mui/material";
 import type { Vehicle } from "../../api/vehicleApi";
+import { courierLabel, type Courier } from "../../api/courierApi";
+import CourierName from "../CourierName";
 import { getErrorMessage } from "../../api/authApi";
 import { fieldSx, spinnerSx } from "../../styles/LoginStyle";
 import {
@@ -13,18 +15,18 @@ import {
 
 type AssignCourierDialogProps = {
     vehicle: Vehicle;
+    couriers: Courier[];
     onClose: () => void;
     onSubmit: (keycloakUserId: string) => Promise<void>;
 };
 
-export default function AssignCourierDialog({ vehicle, onClose, onSubmit }: AssignCourierDialogProps) {
-    const [keycloakUserId, setKeycloakUserId] = useState("");
+export default function AssignCourierDialog({ vehicle, couriers, onClose, onSubmit }: AssignCourierDialogProps) {
+    const [selected, setSelected] = useState<Courier | null>(null);
     const [touched, setTouched] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const trimmed = keycloakUserId.trim();
-    const isValid = trimmed.length > 0;
+    const isValid = selected !== null;
 
     const handleSubmit = async (e: React.FormEvent): Promise<void> => {
         e.preventDefault();
@@ -34,7 +36,7 @@ export default function AssignCourierDialog({ vehicle, onClose, onSubmit }: Assi
         setSaving(true);
         setError(null);
         try {
-            await onSubmit(trimmed);
+            await onSubmit(selected.keycloakId);
         } catch (err) {
             setError(getErrorMessage(err));
             setSaving(false);
@@ -59,17 +61,37 @@ export default function AssignCourierDialog({ vehicle, onClose, onSubmit }: Assi
 
                     {error && <Alert severity="error">{error}</Alert>}
 
-                    <TextField
-                        label="Courier Keycloak user ID"
-                        autoFocus
-                        fullWidth
-                        value={keycloakUserId}
-                        onChange={(e) => setKeycloakUserId(e.target.value)}
+                    <Autocomplete
+                        options={couriers}
+                        value={selected}
+                        onChange={(_, value) => setSelected(value)}
+                        getOptionLabel={courierLabel}
+                        getOptionKey={(courier) => courier.keycloakId}
+                        isOptionEqualToValue={(option, value) => option.keycloakId === value.keycloakId}
+                        filterOptions={(options, { inputValue }) => {
+                            const q = inputValue.trim().toLowerCase();
+                            return q
+                                ? options.filter((c) =>
+                                    `${courierLabel(c)} ${c.email}`.toLowerCase().includes(q))
+                                : options;
+                        }}
                         disabled={saving}
-                        error={touched && !isValid}
-                        helperText={touched && !isValid ? "Courier Keycloak user ID is required" : " "}
-                        sx={fieldSx()}
-                        slotProps={{ htmlInput: { maxLength: 255 } }}
+                        noOptionsText={couriers.length === 0 ? "No couriers available" : "No matching couriers"}
+                        renderOption={({ key, ...props }, courier) => (
+                            <Box component="li" key={key} {...props}>
+                                <CourierName courier={courier} />
+                            </Box>
+                        )}
+                        renderInput={(params) => (
+                            <TextField
+                                {...params}
+                                label="Courier"
+                                autoFocus
+                                error={touched && !isValid}
+                                helperText={touched && !isValid ? "Select a courier" : " "}
+                                sx={fieldSx()}
+                            />
+                        )}
                     />
                 </DialogContent>
 

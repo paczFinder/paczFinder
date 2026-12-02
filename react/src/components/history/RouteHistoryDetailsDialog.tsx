@@ -11,6 +11,8 @@ import DirectionsCarRoundedIcon from "@mui/icons-material/DirectionsCarRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import LodzBoundsLimiter from "../map/LodzBoundsLimiter";
+import CourierCell from "../CourierCell";
+import type { CourierMap } from "../../api/courierApi";
 import { getErrorMessage } from "../../api/authApi";
 import { getRoadRoute, toLatLngs } from "../../api/routingApi";
 import {
@@ -29,6 +31,7 @@ import {
 type RouteHistoryDetailsDialogProps = {
     historyId: number;
     preloaded?: RouteHistory;
+    couriers: CourierMap;
     onClose: () => void;
 };
 
@@ -73,7 +76,7 @@ function FitToStops({ stops }: { stops: LocatedStop[] }) {
     return null;
 }
 
-export default function RouteHistoryDetailsDialog({ historyId, preloaded, onClose }: RouteHistoryDetailsDialogProps) {
+export default function RouteHistoryDetailsDialog({ historyId, preloaded, couriers, onClose }: RouteHistoryDetailsDialogProps) {
     const [history, setHistory] = useState<RouteHistory | null>(preloaded ?? null);
     const [error, setError] = useState<string | null>(null);
 
@@ -146,9 +149,7 @@ export default function RouteHistoryDetailsDialog({ historyId, preloaded, onClos
             ["Calculated at", formatCalculatedAt(history.calculatedAt)],
             [
                 "Courier",
-                history.courierKeycloakId
-                    ? <Box component="span" sx={monoTextSx()}>{history.courierKeycloakId}</Box>
-                    : <Box component="span" sx={mutedTextSx()}>Not assigned</Box>,
+                <CourierCell courierId={history.courierKeycloakId} couriers={couriers} emptyText="Not assigned" fullId inline />,
             ],
         ]
         : [];

@@ -15,6 +15,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -489,6 +490,28 @@ class DeliveryServiceResourceTest {
         Long id = createdTripId.longValue();
         assertNotNull(id);
         return id;
+    }
+
+    @Test
+    @Order(11)
+    void dispatcherAssignsVehiclesToCourier() {
+        for (String courier : new String[]{"courier-mine", "courier-mine", "courier-other"}) {
+            given()
+                    .contentType(ContentType.JSON)
+                    .body("""
+                            {
+                              "brand": "Test",
+                              "model": "Van",
+                              "registrationNumber": "%s",
+                              "capacity": 10,
+                              "courierKeycloakId": "%s"
+                            }
+                            """.formatted("C-" + UUID.randomUUID().toString().substring(0, 8), courier))
+                    .when()
+                    .post("/vehicles")
+                    .then()
+                    .statusCode(201);
+        }
     }
 
     private static void errorResponse(Response response, int statusCode, String message) {

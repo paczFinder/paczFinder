@@ -6,6 +6,7 @@ import com.delivery.dto.PaginatedResponse;
 import com.delivery.dto.VehicleFilter;
 import com.delivery.dto.VehicleResponse;
 import com.delivery.service.VehicleService;
+import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
@@ -22,6 +23,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.jwt.JsonWebToken;
+
+import java.util.List;
 
 @RolesAllowed({"ADMIN", "DISPATCHER"})
 @Path("/vehicles")
@@ -30,9 +34,20 @@ import jakarta.ws.rs.core.Response;
 public class VehicleResource {
 
     private final VehicleService vehicleService;
+    private final SecurityIdentity identity;
+    private final JsonWebToken jwt;
 
-    public VehicleResource(VehicleService vehicleService) {
+    public VehicleResource(VehicleService vehicleService, SecurityIdentity identity, JsonWebToken jwt) {
         this.vehicleService = vehicleService;
+        this.identity = identity;
+        this.jwt = jwt;
+    }
+
+    @GET
+    @Path("/my")
+    @RolesAllowed("COURIER")
+    public List<VehicleResponse> findMine() {
+        return vehicleService.findByCourier(currentUserId());
     }
 
     @GET
@@ -109,5 +124,10 @@ public class VehicleResource {
     public Response delete(@PathParam("id") Long id) {
         vehicleService.delete(id);
         return Response.noContent().build();
+    }
+
+    private String currentUserId() {
+        String subject = jwt.getSubject();
+        return subject != null ? subject : identity.getPrincipal().getName();
     }
 }

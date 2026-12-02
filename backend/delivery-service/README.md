@@ -52,8 +52,11 @@ mvn test
 
 ### Vehicles — `/vehicles`
 
+Wszystkie endpointy `/vehicles` są dostępne dla ról `ADMIN` i `DISPATCHER`, poza `GET /vehicles/my`, który jest tylko dla roli `COURIER`.
+
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/vehicles/my` | Pobiera pojazdy aktualnie przypisane do zalogowanego kuriera (rola `COURIER`; kurier rozpoznawany po tokenie — claim `sub` = `courierKeycloakId`) |
 | GET | `/vehicles?page=0&size=20` | Pobiera listę pojazdów z paginacją |
 | POST | `/vehicles` | Tworzy nowy pojazd |
 | GET | `/vehicles/{id}` | Pobiera pojazd po ID |
