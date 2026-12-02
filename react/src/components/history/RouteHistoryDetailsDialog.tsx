@@ -11,6 +11,7 @@ import RouteMap, { type RouteMapStop } from "../map/RouteMap";
 import CourierCell from "../CourierCell";
 import type { CourierMap } from "../../api/courierApi";
 import { getErrorMessage } from "../../api/authApi";
+import { getDelivery, type Delivery } from "../../api/deliveryApi";
 import {
     formatCalculatedAt, formatDistance, formatDuration, getRouteHistoryById,
     type RouteHistory, type RouteHistoryStop,
@@ -59,6 +60,28 @@ export default function RouteHistoryDetailsDialog({ historyId, preloaded, courie
         [history],
     );
     const locatedStops = useMemo(() => stops.filter(hasLocation), [stops]);
+    // Pełne dane dostaw do dymków na mapie (wpis historii ma tylko ID, adres i współrzędne).
+    // Dostawa, której nie da się pobrać (np. usunięta), ma w dymku tylko ID i adres.
+    const deliveryIdsKey = useMemo(() => stops.map((s) => s.deliveryId).join(","), [stops]);
+    const [deliveries, setDeliveries] = useState<ReadonlyMap<number, Delivery>>(new Map());
+
+    useEffect(() => {
+        if (!deliveryIdsKey) return;
+        let cancelled = false;
+        const ids = [...new Set(deliveryIdsKey.split(",").map(Number))];
+        Promise.allSettled(ids.map((id) => getDelivery(id))).then((results) => {
+            if (cancelled) return;
+            const loaded = new Map<number, Delivery>();
+            for (const result of results) {
+                if (result.status === "fulfilled") loaded.set(result.value.id, result.value);
+            }
+            setDeliveries(loaded);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [deliveryIdsKey]);
+
     const mapStops = useMemo<RouteMapStop[]>(
         () => locatedStops.map((s) => ({
             deliveryId: s.deliveryId,
@@ -66,8 +89,9 @@ export default function RouteHistoryDetailsDialog({ historyId, preloaded, courie
             address: s.address,
             latitude: s.latitude,
             longitude: s.longitude,
+            delivery: deliveries.get(s.deliveryId) ?? null,
         })),
-        [locatedStops],
+        [locatedStops, deliveries],
     );
 
     const summary: [string, ReactElement, string][] = history

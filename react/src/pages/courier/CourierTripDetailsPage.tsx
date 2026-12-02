@@ -86,6 +86,7 @@ export default function CourierTripDetailsPage() {
             address: formatAddress(delivery),
             latitude: delivery.latitude,
             longitude: delivery.longitude,
+            delivery,
         })),
         [deliveries],
     );

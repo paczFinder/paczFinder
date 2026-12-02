@@ -15,6 +15,8 @@ import DeliveryMarker from "../../components/map/DeliveryMarker";
 import FitToDeliveries from "../../components/map/FitToDeliveries";
 import LodzBoundsLimiter from "../../components/map/LodzBoundsLimiter";
 import MapClickPicker from "../../components/map/MapClickPicker";
+import RouteStopsLayer, { type RouteMapStop } from "../../components/map/RouteStopsLayer";
+import { useRoadRoute } from "../../hooks/useRoadRoute";
 import SearchResultMarker from "../../components/map/SearchResultMarker";
 import { getErrorMessage } from "../../api/authApi";
 import { formatCoordinates, reverseGeocode, type GeocodeResult } from "../../api/geocodingApi";
@@ -155,6 +157,25 @@ export default function MapPage() {
         return [...groups.values()];
     }, [visible]);
 
+    // Tryb "Trip": dostawy kursu ponumerowane (po ID, jak w szczegółach kursu) i trasa po drogach.
+    const showTripRoute = mode === "trip" && selectedTrip !== null;
+    const tripStops = useMemo<RouteMapStop[]>(
+        () => showTripRoute
+            ? [...tripDeliveries]
+                .sort((a, b) => a.id - b.id)
+                .map((delivery, index) => ({
+                    deliveryId: delivery.id,
+                    order: index + 1,
+                    address: formatAddress(delivery),
+                    latitude: delivery.latitude,
+                    longitude: delivery.longitude,
+                    delivery,
+                }))
+            : [],
+        [showTripRoute, tripDeliveries],
+    );
+    const tripRoute = useRoadRoute(tripStops);
+
     const showTripEmpty = mode === "trip" && selectedTrip !== null && !tripLoading && tripDeliveries.length === 0;
 
     return (
@@ -266,6 +287,12 @@ export default function MapPage() {
                 </Alert>
             )}
 
+            {showTripRoute && tripRoute.error && (
+                <Alert severity="warning" sx={mapAlertSx()}>
+                    Could not load the road route: {tripRoute.error}
+                </Alert>
+            )}
+
             {showTripEmpty && (
                 <Alert severity="info" sx={mapAlertSx()}>
                     This trip has no deliveries yet.
@@ -273,7 +300,9 @@ export default function MapPage() {
             )}
 
             <Paper elevation={0} sx={homeCardSx()}>
-                {(loading || tripLoading) && <LinearProgress sx={mapProgressSx()} />}
+                {(loading || tripLoading || (showTripRoute && tripRoute.loading)) && (
+                    <LinearProgress sx={mapProgressSx()} />
+                )}
                 <Box sx={mapBoxSx()}>
                     <MapContainer
                         center={LODZ_CENTER}
@@ -289,9 +318,13 @@ export default function MapPage() {
                             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
-                        {visibleGroups.map((group) => (
-                            <DeliveryMarker key={group.map((d) => d.id).join("-")} deliveries={group} />
-                        ))}
+                        {showTripRoute ? (
+                            <RouteStopsLayer stops={tripStops} line={tripRoute.line} />
+                        ) : (
+                            visibleGroups.map((group) => (
+                                <DeliveryMarker key={group.map((d) => d.id).join("-")} deliveries={group} />
+                            ))
+                        )}
                         {searchResult && <SearchResultMarker result={searchResult} />}
                         {addedPins.map((pin) => (
                             <AddedPinMarker

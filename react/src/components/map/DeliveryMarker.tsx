@@ -2,9 +2,10 @@ import { Fragment } from "react";
 import type { DivIcon } from "leaflet";
 import { Marker, Popup } from "react-leaflet";
 import { Box, Divider, Typography } from "@mui/material";
-import { formatAddress, type Delivery, type DeliveryStatus } from "../../api/deliveryApi";
+import type { Delivery, DeliveryStatus } from "../../api/deliveryApi";
 import { formatCoordinates } from "../../api/geocodingApi";
 import { pinIcon } from "./pinIcon";
+import DeliveryPopupContent from "./DeliveryPopupContent";
 import { DeliverySizeChip, DeliveryStatusChip } from "../StatusChips";
 import {
     DELIVERY_PIN_COLORS, mapPopupChipsSx, mapPopupDividerSx, mapPopupListSx, mapPopupSx,
@@ -22,26 +23,6 @@ const groupStatus = (deliveries: Delivery[]): DeliveryStatus =>
     STATUS_PRIORITY.find((status) => deliveries.some((d) => d.status === status)) ?? deliveries[0].status;
 
 const buildingAddress = (d: Delivery): string => `${d.street} ${d.buildingNumber}, ${d.postalCode} ${d.city}`;
-
-function SingleDeliveryPopup({ delivery }: { delivery: Delivery }) {
-    return (
-        <Box sx={mapPopupSx()}>
-            <Typography variant="subtitle2">
-                #{delivery.id} · {delivery.recipientName}
-            </Typography>
-            <Typography variant="body2">{delivery.recipientPhone}</Typography>
-            <Divider sx={mapPopupDividerSx()} />
-            <Typography variant="body2">{formatAddress(delivery)}</Typography>
-            <Typography variant="body2">
-                {formatCoordinates(delivery.latitude, delivery.longitude)}
-            </Typography>
-            <Box sx={mapPopupChipsSx()}>
-                <DeliveryStatusChip status={delivery.status} />
-                <DeliverySizeChip size={delivery.size} />
-            </Box>
-        </Box>
-    );
-}
 
 function GroupedDeliveriesPopup({ deliveries }: { deliveries: Delivery[] }) {
     const first = deliveries[0];
@@ -86,7 +67,7 @@ export default function DeliveryMarker({ deliveries }: { deliveries: Delivery[] 
             <Popup>
                 {grouped
                     ? <GroupedDeliveriesPopup deliveries={deliveries} />
-                    : <SingleDeliveryPopup delivery={first} />}
+                    : <DeliveryPopupContent delivery={first} />}
             </Popup>
         </Marker>
     );
