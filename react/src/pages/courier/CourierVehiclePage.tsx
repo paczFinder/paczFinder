@@ -3,15 +3,12 @@ import { Alert, Box, Button, Chip, CircularProgress, Paper, Typography } from "@
 import DirectionsCarRoundedIcon from "@mui/icons-material/DirectionsCarRounded";
 import AppLayout from "../../components/AppLayout";
 import { getErrorMessage } from "../../api/authApi";
-import { DEFAULT_VEHICLE_QUERY, getVehicles, type Vehicle } from "../../api/vehicleApi";
+import { getMyVehicles, type Vehicle } from "../../api/vehicleApi";
 import {
     bodyTextSx, cardSx, compactSecondaryButtonSx, courierBoxSx, courierBoxHeaderSx, courierGridSx,
     courierBoxTitleSx, detailsLabelSx, detailsListSx, detailsRowSx, detailsValueSx, monoTextSx,
     pageHeaderSx, pageTitleSx, stateBoxSx, vehicleIconSx,
 } from "../../styles/AppStyle";
-
-const COURIER_ID = "c0a1e001-5b2f-4c8e-9a10-000000000001";
-const FETCH_ALL_SIZE = 1000;
 
 const vehicleRows = (vehicle: Vehicle): [string, ReactNode][] => [
     ["ID", vehicle.id],
@@ -37,10 +34,9 @@ export default function CourierVehiclePage() {
 
     useEffect(() => {
         let cancelled = false;
-        getVehicles(0, FETCH_ALL_SIZE, { ...DEFAULT_VEHICLE_QUERY, courier: "assigned" })
-            .then((page) => {
-                if (cancelled) return;
-                setVehicles(page.content.filter((vehicle) => vehicle.courierKeycloakId === COURIER_ID));
+        getMyVehicles()
+            .then((result) => {
+                if (!cancelled) setVehicles(result);
             })
             .catch((e: unknown) => {
                 if (!cancelled) setError(getErrorMessage(e));

@@ -29,6 +29,10 @@ public class VehicleRepository implements PanacheRepository<Vehicle> {
                 .list();
     }
 
+   public List<Vehicle> findByCourier(String courierKeycloakId) {
+        return list("courierKeycloakId", Sort.by("id"), courierKeycloakId);
+    }
+
     public long count(VehicleFilter filter) {
         return count(LIST_QUERY, params(filter));
     }

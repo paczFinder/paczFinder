@@ -9,11 +9,10 @@ import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import AppLayout from "../../components/AppLayout";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { DeliverySizeChip, DeliveryStatusChip, TripStatusChip } from "../../components/StatusChips";
-import { getErrorMessage } from "../../api/authApi";
+import { getCurrentUserId, getErrorMessage } from "../../api/authApi";
 import { formatAddress, type Delivery } from "../../api/deliveryApi";
 import { formatCoordinates } from "../../api/geocodingApi";
 import { finishTrip, getTrip, getTripDeliveries, tripLoadPercent, type Trip } from "../../api/tripApi";
-import { COURIER_ID } from "../../utils/courier";
 import {
     bodyTextSx, capacityBarSx, cardSx, compactPrimaryButtonSx, compactSecondaryButtonSx, courierBackButtonSx, courierBoxHeaderSx,
     courierBoxSx, courierBoxTitleSx, courierGridSx, courierSectionSx, courierSectionTitleSx, detailsLabelSx, detailsListSx,
@@ -63,7 +62,7 @@ export default function CourierTripDetailsPage() {
         Promise.all([getTrip(tripId), getTripDeliveries(tripId)])
             .then(([trip, deliveries]) => {
                 if (cancelled) return;
-                if (trip.courierKeycloakId !== COURIER_ID) {
+                if (trip.courierKeycloakId !== getCurrentUserId()) {
                     setError("Trip not found.");
                     return;
                 }

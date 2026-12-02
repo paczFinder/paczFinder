@@ -112,5 +112,197 @@
         }
       ]
     }
+  ],
+  "users": [
+    {
+      "id": "c0a1e001-5b2f-4c8e-9a10-000000000001",
+      "username": "c1@wp.pl",
+      "email": "c1@wp.pl",
+      "firstName": "Adam",
+      "lastName": "Kowalski",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e002-5b2f-4c8e-9a10-000000000002",
+      "username": "c2@wp.pl",
+      "email": "c2@wp.pl",
+      "firstName": "Bartosz",
+      "lastName": "Nowak",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e003-5b2f-4c8e-9a10-000000000003",
+      "username": "c3@wp.pl",
+      "email": "c3@wp.pl",
+      "firstName": "Celina",
+      "lastName": "Wiśniewska",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e004-5b2f-4c8e-9a10-000000000004",
+      "username": "c4@wp.pl",
+      "email": "c4@wp.pl",
+      "firstName": "Dawid",
+      "lastName": "Wójcik",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e005-5b2f-4c8e-9a10-000000000005",
+      "username": "c5@wp.pl",
+      "email": "c5@wp.pl",
+      "firstName": "Ewa",
+      "lastName": "Kamińska",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e006-5b2f-4c8e-9a10-000000000006",
+      "username": "c6@wp.pl",
+      "email": "c6@wp.pl",
+      "firstName": "Filip",
+      "lastName": "Lewandowski",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e007-5b2f-4c8e-9a10-000000000007",
+      "username": "c7@wp.pl",
+      "email": "c7@wp.pl",
+      "firstName": "Grzegorz",
+      "lastName": "Zieliński",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e008-5b2f-4c8e-9a10-000000000008",
+      "username": "c8@wp.pl",
+      "email": "c8@wp.pl",
+      "firstName": "Hanna",
+      "lastName": "Szymańska",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e009-5b2f-4c8e-9a10-000000000009",
+      "username": "c9@wp.pl",
+      "email": "c9@wp.pl",
+      "firstName": "Igor",
+      "lastName": "Woźniak",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    },
+    {
+      "id": "c0a1e010-5b2f-4c8e-9a10-000000000010",
+      "username": "c10@wp.pl",
+      "email": "c10@wp.pl",
+      "firstName": "Julia",
+      "lastName": "Dąbrowska",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "User123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COURIER"
+      ]
+    }
   ]
 }

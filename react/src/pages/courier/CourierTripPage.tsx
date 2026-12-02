@@ -4,9 +4,8 @@ import { Alert, Box, Button, CircularProgress, LinearProgress, Paper, Typography
 import RouteRoundedIcon from "@mui/icons-material/RouteRounded";
 import AppLayout from "../../components/AppLayout";
 import { TripStatusChip } from "../../components/StatusChips";
-import { getErrorMessage } from "../../api/authApi";
+import { getCurrentUserId, getErrorMessage } from "../../api/authApi";
 import { getTrips, tripLoadPercent, type Trip } from "../../api/tripApi";
-import { COURIER_ID } from "../../utils/courier";
 import {
     bodyTextSx, capacityBarSx, cardSx, compactSecondaryButtonSx, courierBoxClickableSx, courierBoxHeaderSx,
     courierBoxTitleSx, courierGridSx, detailsLabelSx, detailsListSx, detailsRowSx,
@@ -45,7 +44,7 @@ export default function CourierTripPage() {
         getTrips(0, FETCH_ALL_SIZE)
             .then((page) => {
                 if (cancelled) return;
-                setTrips(page.content.filter((trip) => trip.courierKeycloakId === COURIER_ID).sort(byFinishedLastThenOldest));
+                setTrips(page.content.filter((trip) => trip.courierKeycloakId === getCurrentUserId()).sort(byFinishedLastThenOldest));
             })
             .catch((e: unknown) => {
                 if (!cancelled) setError(getErrorMessage(e));

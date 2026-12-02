@@ -7,19 +7,22 @@ import { getErrorMessage } from "../../api/authApi";
 import { formatAddress, type Delivery } from "../../api/deliveryApi";
 import { getTrip, getTripDeliveries, type Trip } from "../../api/tripApi";
 import { DeliverySizeChip, DeliveryStatusChip, TripStatusChip } from "../StatusChips";
+import type { CourierMap } from "../../api/courierApi";
+import CourierCell from "../CourierCell";
 import {
     compactSecondaryButtonSx, detailsLabelSx, detailsListSx, detailsRowSx, detailsValueSx,
-    dialogActionsSx, dialogPaperSx, dialogTitleSx, helperTextSx, monoTextSx, mutedTextSx,
-    nowrapCellSx, sectionTitleSx, stateBoxSx, tableHeadCellSx,
+    dialogActionsSx, dialogPaperSx, dialogTitleSx, helperTextSx, nowrapCellSx, sectionTitleSx,
+    stateBoxSx, tableHeadCellSx,
 } from "../../styles/AppStyle";
 
 type TripDetailsDialogProps = {
     tripId: number;
+    couriers: CourierMap;
     onClose: () => void;
 };
 
 /** GET /trips/{id} + GET /trips/{id}/deliveries */
-export default function TripDetailsDialog({ tripId, onClose }: TripDetailsDialogProps) {
+export default function TripDetailsDialog({ tripId, couriers, onClose }: TripDetailsDialogProps) {
     const [trip, setTrip] = useState<Trip | null>(null);
     const [deliveries, setDeliveries] = useState<Delivery[]>([]);
     const [error, setError] = useState<string | null>(null);
@@ -46,9 +49,7 @@ export default function TripDetailsDialog({ tripId, onClose }: TripDetailsDialog
             ["Vehicle", `${trip.vehicleBrand} ${trip.vehicleModel} (${trip.registrationNumber})`],
             [
                 "Courier",
-                trip.courierKeycloakId
-                    ? <Box component="span" sx={monoTextSx()}>{trip.courierKeycloakId}</Box>
-                    : <Box component="span" sx={mutedTextSx()}>Not assigned</Box>,
+                <CourierCell courierId={trip.courierKeycloakId} couriers={couriers} emptyText="Not assigned" fullId inline />,
             ],
             ["Load", `${trip.usedCapacity} / ${trip.vehicleCapacity}`],
             ["Status", <TripStatusChip status={trip.status} />],

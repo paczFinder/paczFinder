@@ -53,6 +53,10 @@ export const getVehicles = (page: number, size: number, query: VehicleQuery = DE
     return apiRequest<Paginated<Vehicle>>(`/vehicles?${params.toString()}`);
 };
 
+/** Pojazdy przypisane do zalogowanego kuriera (rola COURIER) — backend rozpoznaje kuriera po tokenie. */
+export const getMyVehicles = () =>
+    apiRequest<Vehicle[]>("/vehicles/my");
+
 export const getVehicle = (id: number) =>
     apiRequest<Vehicle>(`/vehicles/${id}`);
 

@@ -25,12 +25,14 @@ import {
     getVehicles, unassignCourier, updateVehicle, DEFAULT_VEHICLE_QUERY,
     type Vehicle, type VehiclePayload, type VehicleQuery,
 } from "../../api/vehicleApi";
+import CourierCell from "../../components/CourierCell";
+import { useCouriers } from "../../hooks/useCouriers";
 import { clearFilters, countActiveFilters } from "../../utils/listQuery";
 import { alertSx } from "../../styles/LoginStyle";
 import {
     actionIconSx, actionsCellSx, bodyTextSx, cardSx, compactPrimaryButtonSx,
-    compactSecondaryButtonSx, dangerIconSx, headerActionsSx, monoTextSx, mutedTextSx,
-    brandCellSx, nowrapCellSx, pageHeaderSx, vehicleIconSx, pageTitleSx, stateBoxSx, tableHeadCellSx,
+    compactSecondaryButtonSx, dangerIconSx, headerActionsSx, brandCellSx, nowrapCellSx,
+    pageHeaderSx, vehicleIconSx, pageTitleSx, stateBoxSx, tableHeadCellSx,
 } from "../../styles/AppStyle";
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50];
@@ -46,8 +48,6 @@ type DialogState =
 
 type Notice = { severity: "success" | "error"; message: string } | null;
 
-const shortId = (id: string): string => (id.length > 12 ? `${id.slice(0, 8)}…` : id);
-
 export default function VehiclePage() {
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -61,6 +61,7 @@ export default function VehiclePage() {
     const [dialog, setDialog] = useState<DialogState>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
     const [notice, setNotice] = useState<Notice>(null);
+    const couriers = useCouriers();
 
     useEffect(() => {
         let cancelled = false;
@@ -277,15 +278,7 @@ export default function VehiclePage() {
                                                     />
                                                 </TableCell>
                                                 <TableCell sx={nowrapCellSx()}>
-                                                    {vehicle.courierKeycloakId ? (
-                                                        <Tooltip title={vehicle.courierKeycloakId}>
-                                                            <Box component="span" sx={monoTextSx()}>
-                                                                {shortId(vehicle.courierKeycloakId)}
-                                                            </Box>
-                                                        </Tooltip>
-                                                    ) : (
-                                                        <Box component="span" sx={mutedTextSx()}>—</Box>
-                                                    )}
+                                                    <CourierCell courierId={vehicle.courierKeycloakId} couriers={couriers} />
                                                 </TableCell>
 
                                                 <TableCell sx={actionsCellSx()}>
@@ -405,12 +398,13 @@ export default function VehiclePage() {
             )}
 
             {dialog?.type === "details" && (
-                <VehicleDetailsDialog vehicleId={dialog.vehicleId} onClose={closeDialog} />
+                <VehicleDetailsDialog vehicleId={dialog.vehicleId} couriers={couriers} onClose={closeDialog} />
             )}
 
             {dialog?.type === "courier" && (
                 <AssignCourierDialog
                     vehicle={dialog.vehicle}
+                    couriers={[...couriers.values()]}
                     onClose={closeDialog}
                     onSubmit={(keycloakUserId) => handleAssignCourier(dialog.vehicle.id, keycloakUserId)}
                 />
