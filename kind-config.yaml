@@ -24,3 +24,9 @@ nodes:
       - containerPort: 30090   # keycloak
         hostPort: 30090
         protocol: TCP
+      - containerPort: 30092   # grafana
+        hostPort: 30092
+        protocol: TCP
+      - containerPort: 30091   # prometheus
+        hostPort: 30091
+        protocol: TCP
