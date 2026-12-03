@@ -37,10 +37,14 @@ apiVersion: v1
 kind: Service
 metadata:
   name: backend-delivery-service
+  labels:
+    app.kubernetes.io/part-of: paczfinder
+    paczfinder/metrics: quarkus
 spec:
   type: ClusterIP
   selector:
     app: backend-delivery-service
   ports:
-    - port: 8080
+    - name: http
+      port: 8080
       targetPort: 8080
