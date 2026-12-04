@@ -40,7 +40,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
                         .pathMatchers("/api/auth/profile").authenticated()
-                        .pathMatchers(HttpMethod.GET, "/api/users/**").hasAnyRole("ADMIN", "DISPATCHER")
+                        .pathMatchers("/api/users/**").hasAnyRole("ADMIN", "DISPATCHER")
                         .pathMatchers("/vehicles/**", "/trips/**", "/deliveries/**", "/history/**", "/routing/**", "/test")
                         .hasAnyRole("ADMIN", "DISPATCHER", "COURIER")
                         .pathMatchers("/optimization/**").hasAnyRole("ADMIN", "DISPATCHER")

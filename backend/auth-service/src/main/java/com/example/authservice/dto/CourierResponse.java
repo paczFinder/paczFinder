@@ -2,7 +2,6 @@ package com.example.authservice.dto;
 
 import com.example.authservice.model.User;
 
-/** Kurier do wyświetlenia na froncie: keycloakId odpowiada courierKeycloakId w pojazdach i kursach. */
 public record CourierResponse(
         String keycloakId,
         String name,
