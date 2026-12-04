@@ -22,10 +22,16 @@ import { getErrorMessage } from "../../api/authApi";
 import { formatCoordinates, reverseGeocode, type GeocodeResult } from "../../api/geocodingApi";
 import { formatAddress, getDeliveries, type Delivery } from "../../api/deliveryApi";
 import { getTripDeliveries, getTrips, type Trip } from "../../api/tripApi";
+import { algorithmLabel, tripRoute as fetchTripRoute } from "../../api/optimizationApi";
+import { formatCalculatedAt, type RouteHistory } from "../../api/historyApi";
+import RouteSummary from "../../components/history/RouteSummary";
+import { useGlobalAlgorithm } from "../../hooks/useGlobalAlgorithm";
+import AlgorithmSelector from "../../components/AlgorithmSelector";
 import { fieldSx } from "../../styles/LoginStyle";
 import { LODZ_BOUNDS, LODZ_CENTER } from "../../utils/lodzArea";
+import { useDepot } from "../../hooks/useDepot";
 import {
-    ADDED_PIN_COLOR, bodyTextSx, compactPrimaryButtonSx, compactSecondaryButtonSx, DELIVERY_PIN_COLORS, headerActionsSx, homeCardSx, mapAlertSx, mapBoxSx, mapLegendDotSx,
+    ADDED_PIN_COLOR, bodyTextSx, cardSx, compactPrimaryButtonSx, compactSecondaryButtonSx, DELIVERY_PIN_COLORS, headerActionsSx, homeCardSx, mapAlertSx, mapBoxSx, mapLegendDotSx,
     mapAlgorithmSx, mapLegendItemSx, mapLegendSx, mapPickerSx, mapProgressSx, mapToolbarSx, pageHeaderSx, pageTitleSx, SEARCH_PIN_COLOR,
 } from "../../styles/AppStyle";
 
@@ -33,8 +39,6 @@ const DEFAULT_ZOOM = 12;
 const FETCH_ALL_SIZE = 1000;
 
 type Mode = "all" | "delivery" | "trip";
-
-type RouteAlgorithm = "algorithm1" | "algorithm2" | "algorithm3";
 
 const LEGEND = [
     { label: "Added", color: DELIVERY_PIN_COLORS.ADDED },
@@ -46,13 +50,20 @@ const LEGEND = [
 
 type PendingPin = Omit<AddedPin, "id"> & { resolving: boolean };
 
+/** Wyliczona trasa kursu (wpis historii) z backendu — dla klucza: kurs + algorytm + wersja + dostawy. */
+type CalculatedTripRoute = { key: string; route: RouteHistory | null; error: string | null };
+
 const deliveryLabel = (d: Delivery): string => `#${d.id} · ${d.recipientName} — ${formatAddress(d)}`;
 const tripLabel = (t: Trip): string =>
     `#${t.id} · ${t.registrationNumber} (${t.vehicleBrand} ${t.vehicleModel}) · ${t.deliveryCount} deliveries`;
 
 export default function MapPage() {
     const [mode, setMode] = useState<Mode>("all");
-    const [algorithm, setAlgorithm] = useState<RouteAlgorithm>("algorithm1");
+    const algorithm = useGlobalAlgorithm();
+    const [recalculating, setRecalculating] = useState(false);
+    const depot = useDepot();
+    const [routeVersion, setRouteVersion] = useState(0);
+    const [calculated, setCalculated] = useState<CalculatedTripRoute | null>(null);
 
     const [deliveries, setDeliveries] = useState<Delivery[]>([]);
     const [trips, setTrips] = useState<Trip[]>([]);
@@ -157,24 +168,54 @@ export default function MapPage() {
         return [...groups.values()];
     }, [visible]);
 
-    // Tryb "Trip": dostawy kursu ponumerowane (po ID, jak w szczegółach kursu) i trasa po drogach.
+    // Tryb "Trip": dostawy kursu ponumerowane i trasa po drogach. Po policzeniu trasy algorytmem —
+    // w kolejności z wyniku; wcześniej po ID (jak w szczegółach kursu).
     const showTripRoute = mode === "trip" && selectedTrip !== null;
-    const tripStops = useMemo<RouteMapStop[]>(
-        () => showTripRoute
-            ? [...tripDeliveries]
-                .sort((a, b) => a.id - b.id)
-                .map((delivery, index) => ({
-                    deliveryId: delivery.id,
-                    order: index + 1,
-                    address: formatAddress(delivery),
-                    latitude: delivery.latitude,
-                    longitude: delivery.longitude,
-                    delivery,
-                }))
-            : [],
-        [showTripRoute, tripDeliveries],
-    );
-    const tripRoute = useRoadRoute(tripStops);
+
+    // Kolejność dostaw kursu z backendu dla globalnego algorytmu (ostatni wpis historii albo nowe wyliczenie).
+    const tripOrderKey = showTripRoute && selectedTrip && !tripLoading && tripDeliveries.length > 0 && !recalculating
+        ? `${selectedTrip.id}|${algorithm}|${routeVersion}|${tripDeliveries.map((d) => d.id).sort((a, b) => a - b).join(",")}`
+        : null;
+
+    useEffect(() => {
+        if (!tripOrderKey || !selectedTrip) return;
+        let cancelled = false;
+        fetchTripRoute(selectedTrip.id, tripDeliveries.map((d) => d.id), algorithm)
+            .then((route) => {
+                if (!cancelled) setCalculated({ key: tripOrderKey, route, error: null });
+            })
+            .catch((e: unknown) => {
+                if (!cancelled) setCalculated({ key: tripOrderKey, route: null, error: getErrorMessage(e) });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [tripOrderKey, selectedTrip, tripDeliveries, algorithm]);
+
+    const currentCalculated = calculated?.key === tripOrderKey ? calculated : null;
+    const calculatedRoute = currentCalculated?.route ?? null;
+    const tripOrderLoading = tripOrderKey !== null && currentCalculated === null;
+
+    const tripStops = useMemo<RouteMapStop[]>(() => {
+        if (!showTripRoute) return [];
+        const order = [...(calculatedRoute?.stops ?? [])]
+            .sort((a, b) => a.stopOrder - b.stopOrder)
+            .map((stop) => stop.deliveryId);
+        const position = new Map(order.map((id, index) => [id, index]));
+        const rank = (id: number): number => position.get(id) ?? Number.MAX_SAFE_INTEGER;
+        return [...tripDeliveries]
+            .sort((a, b) => rank(a.id) - rank(b.id) || a.id - b.id)
+            .map((delivery, index) => ({
+                deliveryId: delivery.id,
+                order: index + 1,
+                address: formatAddress(delivery),
+                latitude: delivery.latitude,
+                longitude: delivery.longitude,
+                delivery,
+            }));
+    }, [showTripRoute, tripDeliveries, calculatedRoute]);
+    // Trasa według wyliczenia: magazyn (z backendu) → dostawy w obliczonej kolejności → magazyn.
+    const tripRoute = useRoadRoute(calculatedRoute ? tripStops : [], depot ?? undefined);
 
     const showTripEmpty = mode === "trip" && selectedTrip !== null && !tripLoading && tripDeliveries.length === 0;
 
@@ -287,6 +328,12 @@ export default function MapPage() {
                 </Alert>
             )}
 
+            {showTripRoute && currentCalculated?.error && (
+                <Alert severity="warning" sx={mapAlertSx()}>
+                    Could not calculate the route with {algorithmLabel(algorithm)}: {currentCalculated.error}
+                </Alert>
+            )}
+
             {showTripRoute && tripRoute.error && (
                 <Alert severity="warning" sx={mapAlertSx()}>
                     Could not load the road route: {tripRoute.error}
@@ -300,7 +347,7 @@ export default function MapPage() {
             )}
 
             <Paper elevation={0} sx={homeCardSx()}>
-                {(loading || tripLoading || (showTripRoute && tripRoute.loading)) && (
+                {(loading || tripLoading || recalculating || tripOrderLoading || (showTripRoute && tripRoute.loading)) && (
                     <LinearProgress sx={mapProgressSx()} />
                 )}
                 <Box sx={mapBoxSx()}>
@@ -319,7 +366,11 @@ export default function MapPage() {
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
                         {showTripRoute ? (
-                            <RouteStopsLayer stops={tripStops} line={tripRoute.line} />
+                            <RouteStopsLayer
+                                stops={tripStops}
+                                line={tripRoute.line}
+                                depot={calculatedRoute && depot ? depot : undefined}
+                            />
                         ) : (
                             visibleGroups.map((group) => (
                                 <DeliveryMarker key={group.map((d) => d.id).join("-")} deliveries={group} />
@@ -343,20 +394,24 @@ export default function MapPage() {
                 </Box>
             </Paper>
 
-            <Box sx={mapAlgorithmSx()}>
-                <ToggleButtonGroup
-                    exclusive
-                    size="small"
-                    color="primary"
-                    value={algorithm}
-                    onChange={(_, value: RouteAlgorithm | null) => value && setAlgorithm(value)}
-                >
-                    <ToggleButton value="algorithm1">Algorithm 1</ToggleButton>
-                    <ToggleButton value="algorithm2">Algorithm 2</ToggleButton>
-                    <ToggleButton value="algorithm3">Algorithm 3</ToggleButton>
-                </ToggleButtonGroup>
-                <Typography sx={bodyTextSx()}>{algorithm}</Typography>
-            </Box>
+            {showTripRoute && calculatedRoute && (
+                <Paper elevation={0} sx={[cardSx(), { p: 2.5, mt: 2 }]}>
+                    <Typography sx={{ fontWeight: 700 }}>
+                        Trip #{calculatedRoute.tripId} — calculated route
+                    </Typography>
+                    <Typography sx={bodyTextSx()}>
+                        From the depot through {calculatedRoute.stops.length} deliveries and back ·
+                        calculated {formatCalculatedAt(calculatedRoute.calculatedAt)}
+                    </Typography>
+                    <RouteSummary history={calculatedRoute} />
+                </Paper>
+            )}
+
+            <AlgorithmSelector
+                sx={mapAlgorithmSx()}
+                onRecalculatingChange={setRecalculating}
+                onRecalculated={() => setRouteVersion((version) => version + 1)}
+            />
 
             {pendingPin && (
                 <ConfirmDialog

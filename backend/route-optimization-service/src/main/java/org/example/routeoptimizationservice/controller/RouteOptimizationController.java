@@ -1,8 +1,12 @@
 package org.example.routeoptimizationservice.controller;
 
+import org.example.routeoptimizationservice.config.DepotProperties;
+import org.example.routeoptimizationservice.dto.DepotResponse;
 import org.example.routeoptimizationservice.dto.JobSubmissionResponse;
 import org.example.routeoptimizationservice.dto.OptimizationRequest;
 import org.example.routeoptimizationservice.dto.OptimizationResult;
+import org.example.routeoptimizationservice.dto.TripOptimizationRequest;
+import org.example.routeoptimizationservice.dto.TripOptimizationResult;
 import org.example.routeoptimizationservice.service.RouteOptimizationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,9 +28,16 @@ import java.util.concurrent.CompletableFuture;
 public class RouteOptimizationController {
 
     private final RouteOptimizationService optimizationService;
+    private final DepotProperties depotProperties;
 
-    public RouteOptimizationController(RouteOptimizationService optimizationService) {
+    public RouteOptimizationController(RouteOptimizationService optimizationService, DepotProperties depotProperties) {
         this.optimizationService = optimizationService;
+        this.depotProperties = depotProperties;
+    }
+
+    @GetMapping("/depot")
+    public DepotResponse depot() {
+        return currentDepot();
     }
 
     @PostMapping("/ant")
@@ -48,6 +59,16 @@ public class RouteOptimizationController {
         String jobId = optimizationService.scheduleBruteForceOptimization(request);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(new JobSubmissionResponse(jobId, "ACCEPTED"));
+    }
+
+    @PostMapping("/trips/{tripId}")
+    public TripOptimizationResult optimizeTrip(@PathVariable Long tripId,
+                                               @Valid @RequestBody TripOptimizationRequest request) {
+        return optimizationService.optimizeTrip(tripId, request, currentDepot());
+    }
+
+    private DepotResponse currentDepot() {
+        return new DepotResponse(depotProperties.getLatitude(), depotProperties.getLongitude());
     }
 
     @GetMapping(value = "/stream/{jobId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

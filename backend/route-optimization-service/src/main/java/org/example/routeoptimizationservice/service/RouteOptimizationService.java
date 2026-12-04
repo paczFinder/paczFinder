@@ -11,13 +11,19 @@ import org.example.routeoptimizationservice.client.RoutingClient;
 import org.example.routeoptimizationservice.dto.CreateRouteHistoryRequest;
 import org.example.routeoptimizationservice.dto.CreateRouteHistoryStopRequest;
 import org.example.routeoptimizationservice.dto.DeliveryDto;
+import org.example.routeoptimizationservice.dto.DepotResponse;
 import org.example.routeoptimizationservice.dto.MatrixResponse;
+import org.example.routeoptimizationservice.dto.OptimizationAlgorithm;
 import org.example.routeoptimizationservice.dto.OptimizationCriterion;
 import org.example.routeoptimizationservice.dto.OptimizationRequest;
 import org.example.routeoptimizationservice.dto.OptimizationResult;
 import org.example.routeoptimizationservice.dto.PointDto;
 import org.example.routeoptimizationservice.dto.RoutePlan;
+import org.example.routeoptimizationservice.dto.RouteHistoryResponse;
 import org.example.routeoptimizationservice.dto.RouteResponseDto;
+import org.example.routeoptimizationservice.dto.TripDto;
+import org.example.routeoptimizationservice.dto.TripOptimizationRequest;
+import org.example.routeoptimizationservice.dto.TripOptimizationResult;
 import org.example.routeoptimizationservice.dto.VehicleDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -124,18 +130,98 @@ public class RouteOptimizationService {
     }
 
     public OptimizationResult optimizeSync(OptimizationRequest request) {
-        return optimizeSync(request, optimizer::optimize);
+        return optimizeSync(request, OptimizationAlgorithm.ANT_COLONY);
     }
 
     public OptimizationResult optimizeAnnealingSync(OptimizationRequest request) {
-        return optimizeSync(request, annealingOptimizer::optimize);
+        return optimizeSync(request, OptimizationAlgorithm.SIMULATED_ANNEALING);
     }
 
     public OptimizationResult optimizeBruteForceSync(OptimizationRequest request) {
-        return optimizeSync(request, bruteForceOptimizer::optimize);
+        return optimizeSync(request, OptimizationAlgorithm.BRUTE_FORCE);
     }
 
-    private OptimizationResult optimizeSync(OptimizationRequest request, RouteSolver solver) {
+    private RouteSolver solverFor(OptimizationAlgorithm algorithm) {
+        return switch (algorithm) {
+            case ANT_COLONY -> optimizer::optimize;
+            case SIMULATED_ANNEALING -> annealingOptimizer::optimize;
+            case BRUTE_FORCE -> bruteForceOptimizer::optimize;
+        };
+    }
+
+    /**
+     * Optymalizacja kolejności dostaw jednego kursu: dostawy i pojazd kursu z delivery-service,
+     * wybrany algorytm, trasa (magazyn → dostawy → magazyn) z routing-service, zapis w historii
+     * z prawdziwym tripId i kurierem pojazdu.
+     */
+    public TripOptimizationResult optimizeTrip(Long tripId, TripOptimizationRequest request, DepotResponse depot) {
+        TripDto trip = deliveryClient.getTrip(tripId);
+        List<DeliveryDto> deliveries = deliveryClient.getTripDeliveries(tripId);
+
+        if (deliveries == null || deliveries.isEmpty()) {
+            throw new IllegalArgumentException("Trip " + tripId + " has no deliveries");
+        }
+
+        double fuelPer100km = request.fuelConsumptionLitersPer100km() != null
+                ? request.fuelConsumptionLitersPer100km()
+                : 0.0;
+
+        List<Location> locations = buildLocations(depot.latitude(), depot.longitude(), deliveries);
+        double[][] costMatrix = buildCostMatrix(locations, request.criterion(), fuelPer100km);
+
+        // Jeden pojazd kursu; pojemność co najmniej równa ładunkowi, żeby wszystkie dostawy były w jednej trasie
+        int totalLoad = locations.stream().mapToInt(Location::loadUnits).sum();
+        int capacity = Math.max(trip.vehicleCapacity() != null ? trip.vehicleCapacity() : 0, totalLoad);
+
+        Solution solution = solverFor(request.algorithm())
+                .solve(locations.get(0), locations.subList(1, locations.size()), List.of(capacity), costMatrix);
+
+        List<Long> deliveryIdsInOrder = solution.routes().stream()
+                .flatMap(List::stream)
+                .map(nodeIdx -> deliveries.get(nodeIdx - 1).id())
+                .toList();
+
+        if (deliveryIdsInOrder.size() != deliveries.size()) {
+            throw new IllegalStateException("Algorithm " + request.algorithm() + " did not return a route for all deliveries");
+        }
+
+        Map<Long, DeliveryDto> deliveryById = deliveries.stream()
+                .collect(Collectors.toMap(DeliveryDto::id, d -> d));
+
+        List<PointDto> orderedPoints = new ArrayList<>();
+        orderedPoints.add(new PointDto("depot", depot.latitude(), depot.longitude()));
+        for (Long deliveryId : deliveryIdsInOrder) {
+            DeliveryDto d = deliveryById.get(deliveryId);
+            orderedPoints.add(new PointDto(String.valueOf(d.id()), d.latitude(), d.longitude()));
+        }
+        orderedPoints.add(new PointDto("depot", depot.latitude(), depot.longitude()));
+
+        RouteResponseDto route = routingClient.route(new RoutingClient.RouteRequestBody(orderedPoints));
+        double distanceM = route.totalDistanceMeters();
+        double durationS = route.totalDurationSeconds();
+        double fuelLiters = distanceM / 1000.0 * fuelPer100km / 100.0;
+
+        CreateRouteHistoryRequest historyRequest = buildHistoryRequest(
+                routePlanCounter.incrementAndGet(), tripId, trip.courierKeycloakId(),
+                deliveryIdsInOrder, deliveries, distanceM, durationS);
+
+        // Błąd zapisu w historii zwracamy wywołującemu — przy optymalizacji kursu zapis jest celem operacji
+        RouteHistoryResponse saved = historyRequest != null ? historyClient.create(historyRequest) : null;
+
+        return new TripOptimizationResult(
+                tripId,
+                request.algorithm(),
+                request.criterion(),
+                deliveryIdsInOrder,
+                distanceM,
+                durationS,
+                fuelLiters,
+                saved != null ? saved.id() : null
+        );
+    }
+
+    private OptimizationResult optimizeSync(OptimizationRequest request, OptimizationAlgorithm algorithm) {
+        RouteSolver solver = solverFor(algorithm);
         List<DeliveryDto> allDeliveries = deliveryClient.getAvailableDeliveries(0, 1000);
         List<VehicleDto> allVehicles = deliveryClient.getVehicles(0, 1000);
 
@@ -219,16 +305,33 @@ public class RouteOptimizationService {
             totalDuration += durationS;
             totalFuel += fuelLiters;
 
-            saveToHistory(sourceRoutePlanId++, vehicle.id(), request.fuelConsumptionLitersPer100km(),
-                    deliveryIdsInOrder, selectedDeliveries, distanceM, durationS, fuelLiters);
+            saveToHistory(sourceRoutePlanId++, vehicle.id(), vehicle.courierKeycloakId(),
+                    deliveryIdsInOrder, selectedDeliveries, distanceM, durationS);
         }
 
         return new OptimizationResult(routePlans, totalDistance, totalDuration, totalFuel, request.criterion());
     }
 
-    private void saveToHistory(long sourceRoutePlanId, Long tripId, Double fuelLitersPer100km,
+    private void saveToHistory(long sourceRoutePlanId, Long tripId, String courierKeycloakId,
                                List<Long> deliveryIdsInOrder, List<DeliveryDto> allDeliveries,
-                               double distanceM, double durationS, double fuelLiters) {
+                               double distanceM, double durationS) {
+        CreateRouteHistoryRequest request = buildHistoryRequest(sourceRoutePlanId, tripId, courierKeycloakId,
+                deliveryIdsInOrder, allDeliveries, distanceM, durationS);
+        if (request == null) {
+            return;
+        }
+
+        try {
+            historyClient.create(request);
+        } catch (Exception ex) {
+            log.warn("Nie udało się zapisać trasy do historii (sourceRoutePlanId={}): {}", sourceRoutePlanId, ex.getMessage());
+        }
+    }
+
+    /** Wpis historii dla trasy; null, gdy żadna dostawa nie ma danych (nie ma czego zapisać). */
+    private CreateRouteHistoryRequest buildHistoryRequest(long sourceRoutePlanId, Long tripId, String courierKeycloakId,
+                                                          List<Long> deliveryIdsInOrder, List<DeliveryDto> allDeliveries,
+                                                          double distanceM, double durationS) {
         Map<Long, DeliveryDto> deliveryById = allDeliveries.stream()
                 .collect(Collectors.toMap(DeliveryDto::id, d -> d));
 
@@ -249,7 +352,7 @@ public class RouteOptimizationService {
         }
 
         if (stops.isEmpty()) {
-            return;
+            return null;
         }
 
         long drivingTimeS = (long) Math.ceil(durationS);
@@ -257,21 +360,16 @@ public class RouteOptimizationService {
         long totalTimeS = drivingTimeS + serviceTimeS;
         long totalDistanceM = (long) Math.ceil(distanceM);
 
-        CreateRouteHistoryRequest request = new CreateRouteHistoryRequest(
+        return new CreateRouteHistoryRequest(
                 sourceRoutePlanId,
                 tripId,
                 totalDistanceM,
                 drivingTimeS,
                 serviceTimeS,
                 totalTimeS,
-                stops
+                stops,
+                courierKeycloakId
         );
-
-        try {
-            historyClient.create(request);
-        } catch (Exception ex) {
-            log.warn("Nie udało się zapisać trasy do historii (sourceRoutePlanId={}): {}", sourceRoutePlanId, ex.getMessage());
-        }
     }
 
     private String buildAddress(DeliveryDto d) {
@@ -287,8 +385,12 @@ public class RouteOptimizationService {
     }
 
     private List<Location> buildLocations(OptimizationRequest request, List<DeliveryDto> deliveries) {
+        return buildLocations(request.depotLatitude(), request.depotLongitude(), deliveries);
+    }
+
+    private List<Location> buildLocations(double depotLatitude, double depotLongitude, List<DeliveryDto> deliveries) {
         List<Location> locations = new ArrayList<>();
-        locations.add(new Location(0, request.depotLatitude(), request.depotLongitude(), 0));
+        locations.add(new Location(0, depotLatitude, depotLongitude, 0));
         for (int i = 0; i < deliveries.size(); i++) {
             DeliveryDto d = deliveries.get(i);
             locations.add(new Location(i + 1, d.latitude(), d.longitude(), sizeToLoadUnits(d.size())));

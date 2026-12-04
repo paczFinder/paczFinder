@@ -13,6 +13,7 @@ import HistoryToolbar from "../../components/history/HistoryToolbar";
 import RouteHistoryDetailsDialog from "../../components/history/RouteHistoryDetailsDialog";
 import CourierCell from "../../components/CourierCell";
 import { useCouriers } from "../../hooks/useCouriers";
+import AlgorithmSelector from "../../components/AlgorithmSelector";
 import { ApiError, getErrorMessage } from "../../api/authApi";
 import {
     deleteRouteHistory, formatCalculatedAt, formatDistance, formatDuration,
@@ -188,6 +189,8 @@ export default function HistoryPage() {
                     </Typography>
                 </Box>
             </Box>
+
+            <AlgorithmSelector sx={{ mb: 2 }} onRecalculated={reload} />
 
             <HistoryToolbar query={query} onChange={handleQueryChange} />
 

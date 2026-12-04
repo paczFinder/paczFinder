@@ -290,7 +290,8 @@ export async function apiRequest<T>(path: string, { method = "GET", body }: Requ
     if (!response.ok) {
         let message: string | undefined;
         try {
-            message = ((await response.json()) as { message?: string }).message;
+            const body = (await response.json()) as { message?: string; errors?: string[] };
+            message = body.message ?? body.errors?.find(Boolean);
         } catch {
             // brak JSON-a w odpowiedzi
         }
