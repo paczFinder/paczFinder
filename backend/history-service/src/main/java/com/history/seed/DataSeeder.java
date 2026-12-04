@@ -19,10 +19,6 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Wypełnia pustą tabelę historii tras danymi z seed/route-history.json.
- * tripId / deliveryId odpowiadają danym z seedów delivery-service (pusta baza, ID od 1).
- */
 @ApplicationScoped
 public class DataSeeder {
 
